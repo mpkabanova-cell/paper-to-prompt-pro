@@ -14,16 +14,432 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      assignments: {
+        Row: {
+          created_at: string
+          description: string | null
+          difficulty_level: number | null
+          grade_range: string | null
+          grammar_topic: string | null
+          id: string
+          instruction: string | null
+          settings_json: Json | null
+          status: Database["public"]["Enums"]["assignment_status"]
+          task_type: Database["public"]["Enums"]["task_type"]
+          teacher_id: string
+          text_body: string | null
+          title: string
+          updated_at: string
+          word_bank_json: Json | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          difficulty_level?: number | null
+          grade_range?: string | null
+          grammar_topic?: string | null
+          id?: string
+          instruction?: string | null
+          settings_json?: Json | null
+          status?: Database["public"]["Enums"]["assignment_status"]
+          task_type?: Database["public"]["Enums"]["task_type"]
+          teacher_id: string
+          text_body?: string | null
+          title: string
+          updated_at?: string
+          word_bank_json?: Json | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          difficulty_level?: number | null
+          grade_range?: string | null
+          grammar_topic?: string | null
+          id?: string
+          instruction?: string | null
+          settings_json?: Json | null
+          status?: Database["public"]["Enums"]["assignment_status"]
+          task_type?: Database["public"]["Enums"]["task_type"]
+          teacher_id?: string
+          text_body?: string | null
+          title?: string
+          updated_at?: string
+          word_bank_json?: Json | null
+        }
+        Relationships: []
+      }
+      audio_files: {
+        Row: {
+          duration_sec: number | null
+          file_url: string
+          id: string
+          original_name: string | null
+          teacher_id: string
+          uploaded_at: string
+        }
+        Insert: {
+          duration_sec?: number | null
+          file_url: string
+          id?: string
+          original_name?: string | null
+          teacher_id: string
+          uploaded_at?: string
+        }
+        Update: {
+          duration_sec?: number | null
+          file_url?: string
+          id?: string
+          original_name?: string | null
+          teacher_id?: string
+          uploaded_at?: string
+        }
+        Relationships: []
+      }
+      class_students: {
+        Row: {
+          class_id: string
+          id: string
+          joined_at: string
+          student_id: string
+        }
+        Insert: {
+          class_id: string
+          id?: string
+          joined_at?: string
+          student_id: string
+        }
+        Update: {
+          class_id?: string
+          id?: string
+          joined_at?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_students_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      classes: {
+        Row: {
+          created_at: string
+          id: string
+          invite_code: string
+          teacher_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          invite_code?: string
+          teacher_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invite_code?: string
+          teacher_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      gaps: {
+        Row: {
+          accepted_answers: Json | null
+          assignment_id: string
+          check_mode: string | null
+          correct_answer: string
+          created_at: string
+          explanation_text: string | null
+          gap_order: number
+          hint_text: string | null
+          id: string
+          placeholder_text: string | null
+          score_weight: number | null
+        }
+        Insert: {
+          accepted_answers?: Json | null
+          assignment_id: string
+          check_mode?: string | null
+          correct_answer: string
+          created_at?: string
+          explanation_text?: string | null
+          gap_order?: number
+          hint_text?: string | null
+          id?: string
+          placeholder_text?: string | null
+          score_weight?: number | null
+        }
+        Update: {
+          accepted_answers?: Json | null
+          assignment_id?: string
+          check_mode?: string | null
+          correct_answer?: string
+          created_at?: string
+          explanation_text?: string | null
+          gap_order?: number
+          hint_text?: string | null
+          id?: string
+          placeholder_text?: string | null
+          score_weight?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gaps_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "assignments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          full_name: string
+          id: string
+          interface_language: string | null
+          organization_name: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          full_name?: string
+          id?: string
+          interface_language?: string | null
+          organization_name?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          full_name?: string
+          id?: string
+          interface_language?: string | null
+          organization_name?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      source_files: {
+        Row: {
+          file_type: string
+          file_url: string
+          id: string
+          original_name: string | null
+          teacher_id: string
+          uploaded_at: string
+        }
+        Insert: {
+          file_type: string
+          file_url: string
+          id?: string
+          original_name?: string | null
+          teacher_id: string
+          uploaded_at?: string
+        }
+        Update: {
+          file_type?: string
+          file_url?: string
+          id?: string
+          original_name?: string | null
+          teacher_id?: string
+          uploaded_at?: string
+        }
+        Relationships: []
+      }
+      student_answers: {
+        Row: {
+          attempt_id: string
+          created_at: string
+          gap_id: string
+          id: string
+          is_correct: boolean | null
+          student_answer: string | null
+        }
+        Insert: {
+          attempt_id: string
+          created_at?: string
+          gap_id: string
+          id?: string
+          is_correct?: boolean | null
+          student_answer?: string | null
+        }
+        Update: {
+          attempt_id?: string
+          created_at?: string
+          gap_id?: string
+          id?: string
+          is_correct?: boolean | null
+          student_answer?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_answers_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: false
+            referencedRelation: "student_attempts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_answers_gap_id_fkey"
+            columns: ["gap_id"]
+            isOneToOne: false
+            referencedRelation: "gaps"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_attempts: {
+        Row: {
+          attempt_number: number
+          id: string
+          max_score: number | null
+          publication_id: string
+          score: number | null
+          started_at: string
+          status: Database["public"]["Enums"]["attempt_status"]
+          student_id: string
+          submitted_at: string | null
+        }
+        Insert: {
+          attempt_number?: number
+          id?: string
+          max_score?: number | null
+          publication_id: string
+          score?: number | null
+          started_at?: string
+          status?: Database["public"]["Enums"]["attempt_status"]
+          student_id: string
+          submitted_at?: string | null
+        }
+        Update: {
+          attempt_number?: number
+          id?: string
+          max_score?: number | null
+          publication_id?: string
+          score?: number | null
+          started_at?: string
+          status?: Database["public"]["Enums"]["attempt_status"]
+          student_id?: string
+          submitted_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_attempts_publication_id_fkey"
+            columns: ["publication_id"]
+            isOneToOne: false
+            referencedRelation: "task_publications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_publications: {
+        Row: {
+          assignment_id: string
+          attempts_limit: number | null
+          available_from: string | null
+          class_id: string
+          deadline_at: string | null
+          id: string
+          published_at: string
+          show_answers_mode: string | null
+          teacher_id: string
+        }
+        Insert: {
+          assignment_id: string
+          attempts_limit?: number | null
+          available_from?: string | null
+          class_id: string
+          deadline_at?: string | null
+          id?: string
+          published_at?: string
+          show_answers_mode?: string | null
+          teacher_id: string
+        }
+        Update: {
+          assignment_id?: string
+          attempts_limit?: number | null
+          available_from?: string | null
+          class_id?: string
+          deadline_at?: string | null
+          id?: string
+          published_at?: string
+          show_answers_mode?: string | null
+          teacher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_publications_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_publications_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "teacher" | "student"
+      assignment_status: "draft" | "published" | "archived"
+      attempt_status: "in_progress" | "submitted" | "graded"
+      task_type:
+        | "fill_gaps"
+        | "multiple_choice"
+        | "drag_drop"
+        | "matching"
+        | "word_order"
+        | "listening"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +566,18 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["teacher", "student"],
+      assignment_status: ["draft", "published", "archived"],
+      attempt_status: ["in_progress", "submitted", "graded"],
+      task_type: [
+        "fill_gaps",
+        "multiple_choice",
+        "drag_drop",
+        "matching",
+        "word_order",
+        "listening",
+      ],
+    },
   },
 } as const
