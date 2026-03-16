@@ -187,6 +187,36 @@ export default function CreateAssignment() {
     setAiLoading(false);
   };
 
+  const handleAiAnswers = async () => {
+    if (gaps.length === 0) {
+      toast({ title: 'Сначала создайте пропуски', variant: 'destructive' });
+      return;
+    }
+    setAiAnswersLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('suggest-answers', {
+        body: { gaps, text: textBody, instruction },
+      });
+      if (error) throw error;
+      if (data.error) throw new Error(data.error);
+
+      const answers = data.answers as { index: number; accepted: string[]; hint: string }[];
+      setGaps(prev => prev.map((g, i) => {
+        const ai = answers.find(a => a.index === i);
+        if (!ai) return g;
+        return {
+          ...g,
+          accepted: [...new Set([...g.accepted, ...ai.accepted].filter(Boolean))],
+          hint: g.hint || ai.hint,
+        };
+      }));
+      toast({ title: `ИИ добавил ответы и подсказки ✨` });
+    } catch (err: any) {
+      toast({ title: 'Ошибка ИИ', description: err.message, variant: 'destructive' });
+    }
+    setAiAnswersLoading(false);
+  };
+
   const handleSave = async () => {
     if (!user || !title.trim() || !textBody.trim()) {
       toast({ title: 'Заполните название и текст задания', variant: 'destructive' });
