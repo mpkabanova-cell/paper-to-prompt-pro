@@ -41,7 +41,7 @@ export default function TeacherDashboard() {
     { icon: PenLine, label: 'Вручную', description: 'Создать с нуля', color: 'gradient-accent', onClick: () => navigate('/create') },
     { icon: Sparkles, label: 'С помощью ИИ', description: 'ИИ предложит пропуски', color: 'gradient-hero', onClick: () => navigate('/create') },
     { icon: Camera, label: 'Из фото', description: 'Загрузить фото учебника', color: 'gradient-primary', onClick: () => navigate('/ocr') },
-    { icon: Headphones, label: 'С аудио', description: 'Скоро', color: 'gradient-warm', onClick: () => {} },
+    { icon: Headphones, label: 'С аудио', description: 'Аудирование с пропусками', color: 'gradient-warm', onClick: () => navigate('/create?mode=listening') },
   ];
 
   return (

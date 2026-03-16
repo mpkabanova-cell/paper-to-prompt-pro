@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       assignments: {
         Row: {
+          audio_url: string | null
           created_at: string
           description: string | null
           difficulty_level: number | null
@@ -33,6 +34,7 @@ export type Database = {
           word_bank_json: Json | null
         }
         Insert: {
+          audio_url?: string | null
           created_at?: string
           description?: string | null
           difficulty_level?: number | null
@@ -50,6 +52,7 @@ export type Database = {
           word_bank_json?: Json | null
         }
         Update: {
+          audio_url?: string | null
           created_at?: string
           description?: string | null
           difficulty_level?: number | null
