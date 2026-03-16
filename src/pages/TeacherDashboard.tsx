@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
 import {
   Camera, FileText, PenLine, Headphones, Users, BarChart3,
@@ -10,17 +12,40 @@ import {
 export default function TeacherDashboard() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const [stats, setStats] = useState({ assignments: 0, students: 0, completed: 0 });
+  const [recentAssignments, setRecentAssignments] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!user) return;
+    const load = async () => {
+      const [aRes, cRes] = await Promise.all([
+        supabase.from('assignments').select('id, title, status, created_at').eq('teacher_id', user.id).order('created_at', { ascending: false }).limit(5),
+        supabase.from('classes').select('id').eq('teacher_id', user.id),
+      ]);
+
+      if (aRes.data) {
+        setRecentAssignments(aRes.data);
+        setStats(prev => ({ ...prev, assignments: aRes.data!.length }));
+      }
+
+      if (cRes.data && cRes.data.length > 0) {
+        const classIds = cRes.data.map(c => c.id);
+        const { count } = await supabase.from('class_students').select('id', { count: 'exact', head: true }).in('class_id', classIds);
+        setStats(prev => ({ ...prev, students: count || 0 }));
+      }
+    };
+    load();
+  }, [user]);
 
   const quickActions = [
-    { icon: Camera, label: 'Из фото', description: 'Загрузить фото учебника', color: 'gradient-primary', onClick: () => {} },
-    { icon: PenLine, label: 'Вручную', description: 'Создать с нуля', color: 'gradient-accent', onClick: () => {} },
-    { icon: Headphones, label: 'С аудио', description: 'Задание на аудирование', color: 'gradient-warm', onClick: () => {} },
-    { icon: Sparkles, label: 'С помощью ИИ', description: 'Сгенерировать задание', color: 'gradient-hero', onClick: () => {} },
+    { icon: PenLine, label: 'Вручную', description: 'Создать с нуля', color: 'gradient-accent', onClick: () => navigate('/create') },
+    { icon: Sparkles, label: 'С помощью ИИ', description: 'Скоро', color: 'gradient-hero', onClick: () => {} },
+    { icon: Camera, label: 'Из фото', description: 'Скоро', color: 'gradient-primary', onClick: () => {} },
+    { icon: Headphones, label: 'С аудио', description: 'Скоро', color: 'gradient-warm', onClick: () => {} },
   ];
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
       <header className="border-b border-border bg-card">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -29,12 +54,9 @@ export default function TeacherDashboard() {
             </div>
             <h1 className="text-xl font-display font-bold text-foreground">EngTask</h1>
           </div>
-          <div className="flex items-center gap-4">
-            <nav className="hidden md:flex items-center gap-1">
-              <Button variant="ghost" size="sm">Задания</Button>
-              <Button variant="ghost" size="sm">Классы</Button>
-              <Button variant="ghost" size="sm">Результаты</Button>
-            </nav>
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="sm" onClick={() => navigate('/assignments')}>Задания</Button>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/classes')}>Классы</Button>
             <Button variant="ghost" size="icon" onClick={signOut}>
               <LogOut className="w-4 h-4" />
             </Button>
@@ -43,15 +65,11 @@ export default function TeacherDashboard() {
       </header>
 
       <main className="container mx-auto px-4 py-8 max-w-6xl">
-        {/* Welcome */}
         <div className="mb-8 animate-fade-in">
-          <h2 className="text-2xl font-display font-bold text-foreground">
-            Добро пожаловать! 👋
-          </h2>
+          <h2 className="text-2xl font-display font-bold text-foreground">Добро пожаловать! 👋</h2>
           <p className="text-muted-foreground mt-1">Создайте интерактивное задание за пару минут</p>
         </div>
 
-        {/* Quick Actions */}
         <section className="mb-10">
           <h3 className="text-lg font-display font-semibold text-foreground mb-4">Создать задание</h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -73,7 +91,6 @@ export default function TeacherDashboard() {
           </div>
         </section>
 
-        {/* Stats + Recent */}
         <div className="grid md:grid-cols-3 gap-6 mb-10">
           <Card className="shadow-card border-0">
             <CardContent className="pt-6">
@@ -82,7 +99,7 @@ export default function TeacherDashboard() {
                   <FileText className="w-5 h-5 text-primary" />
                 </div>
                 <div>
-                  <p className="text-2xl font-display font-bold text-foreground">0</p>
+                  <p className="text-2xl font-display font-bold text-foreground">{stats.assignments}</p>
                   <p className="text-sm text-muted-foreground">Заданий</p>
                 </div>
               </div>
@@ -95,7 +112,7 @@ export default function TeacherDashboard() {
                   <Users className="w-5 h-5 text-accent" />
                 </div>
                 <div>
-                  <p className="text-2xl font-display font-bold text-foreground">0</p>
+                  <p className="text-2xl font-display font-bold text-foreground">{stats.students}</p>
                   <p className="text-sm text-muted-foreground">Учеников</p>
                 </div>
               </div>
@@ -108,7 +125,7 @@ export default function TeacherDashboard() {
                   <CheckCircle2 className="w-5 h-5 text-success" />
                 </div>
                 <div>
-                  <p className="text-2xl font-display font-bold text-foreground">0</p>
+                  <p className="text-2xl font-display font-bold text-foreground">{stats.completed}</p>
                   <p className="text-sm text-muted-foreground">Выполнено</p>
                 </div>
               </div>
@@ -116,21 +133,40 @@ export default function TeacherDashboard() {
           </Card>
         </div>
 
-        {/* Recent assignments */}
         <section>
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-display font-semibold text-foreground">Последние задания</h3>
-            <Button variant="ghost" size="sm">Все задания →</Button>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/assignments')}>Все задания →</Button>
           </div>
-          <Card className="shadow-card border-0">
-            <CardContent className="py-12 text-center">
-              <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-4">
-                <Plus className="w-8 h-8 text-muted-foreground" />
-              </div>
-              <p className="text-muted-foreground font-display">Пока нет заданий</p>
-              <p className="text-sm text-muted-foreground mt-1">Создайте первое задание, используя кнопки выше</p>
-            </CardContent>
-          </Card>
+          {recentAssignments.length === 0 ? (
+            <Card className="shadow-card border-0">
+              <CardContent className="py-12 text-center">
+                <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-4">
+                  <Plus className="w-8 h-8 text-muted-foreground" />
+                </div>
+                <p className="text-muted-foreground font-display">Пока нет заданий</p>
+                <p className="text-sm text-muted-foreground mt-1">Создайте первое задание, используя кнопки выше</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {recentAssignments.map(a => (
+                <Card key={a.id} className="shadow-card border-0 cursor-pointer hover:shadow-elevated transition-shadow" onClick={() => navigate('/assignments')}>
+                  <CardContent className="pt-5 pb-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h4 className="font-display font-bold text-foreground">{a.title}</h4>
+                        <p className="text-xs text-muted-foreground mt-1">{new Date(a.created_at).toLocaleDateString('ru')}</p>
+                      </div>
+                      <span className={`text-xs px-2 py-1 rounded-full ${a.status === 'published' ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground'}`}>
+                        {a.status === 'published' ? 'Опубликовано' : 'Черновик'}
+                      </span>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
         </section>
       </main>
     </div>
