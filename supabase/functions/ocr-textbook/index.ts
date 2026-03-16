@@ -24,21 +24,22 @@ serve(async (req) => {
         messages: [
           {
             role: "system",
-            content: `You are an OCR assistant for English language textbooks. Given an image of a textbook page:
+            content: `You are an OCR assistant for English language textbooks and worksheets. Given an image:
 
 1. Extract all English text accurately
 2. Identify individual exercises (numbered items like "1.", "2.", "Exercise 1", etc.)
 3. Identify instructions (e.g., "Complete the sentences", "Fill in the gaps")
-4. Return structured data
+4. IMPORTANT: If you see blanks, underscores (___), dotted lines, or empty spaces where students should write answers, preserve them as underscores (___) in the text. These are gaps/blanks for fill-in exercises.
+5. If the exercise has blanks/gaps, mark them clearly with underscores: ___
 
 Return valid JSON with this structure:
 {
-  "full_text": "all extracted text",
+  "full_text": "all extracted text with ___ for blanks",
   "exercises": [
     {
       "number": "1",
       "instruction": "instruction text if found",
-      "text": "exercise text content"
+      "text": "exercise text with ___ for any blanks"
     }
   ],
   "confidence": 0.0-1.0
@@ -47,7 +48,7 @@ Return valid JSON with this structure:
           {
             role: "user",
             content: [
-              { type: "text", text: "Please extract and analyze the text from this textbook page image." },
+              { type: "text", text: "Extract text from this textbook/worksheet image. Preserve any blanks or gaps as ___." },
               {
                 type: "image_url",
                 image_url: {
@@ -66,7 +67,7 @@ Return valid JSON with this structure:
               parameters: {
                 type: "object",
                 properties: {
-                  full_text: { type: "string", description: "All extracted text from the image" },
+                  full_text: { type: "string", description: "All extracted text, blanks shown as ___" },
                   exercises: {
                     type: "array",
                     items: {
