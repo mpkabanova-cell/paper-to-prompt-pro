@@ -10,7 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, Plus, Eye, Sparkles, Loader2, Save,
-  Headphones, FileText, Upload, X, Play, Pause, Volume2
+  Headphones, FileText, Upload, X, Play, Pause, Volume2, Wand2
 } from 'lucide-react';
 
 interface GapData {
