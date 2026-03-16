@@ -42,6 +42,7 @@ export default function CreateAssignment() {
   const [aiLoading, setAiLoading] = useState(false);
   const [showAiInput, setShowAiInput] = useState(false);
   const [aiInputText, setAiInputText] = useState('');
+  const [aiAnswersLoading, setAiAnswersLoading] = useState(false);
 
   // Audio state
   const [audioFile, setAudioFile] = useState<File | null>(null);
