@@ -10,7 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, Plus, Eye, Sparkles, Loader2, Save,
-  Headphones, FileText, Upload, X, Play, Pause, Volume2
+  Headphones, FileText, Upload, X, Play, Pause, Volume2, Wand2
 } from 'lucide-react';
 
 interface GapData {
@@ -42,6 +42,7 @@ export default function CreateAssignment() {
   const [aiLoading, setAiLoading] = useState(false);
   const [showAiInput, setShowAiInput] = useState(false);
   const [aiInputText, setAiInputText] = useState('');
+  const [aiAnswersLoading, setAiAnswersLoading] = useState(false);
 
   // Audio state
   const [audioFile, setAudioFile] = useState<File | null>(null);
@@ -184,6 +185,36 @@ export default function CreateAssignment() {
       toast({ title: 'Ошибка ИИ', description: err.message, variant: 'destructive' });
     }
     setAiLoading(false);
+  };
+
+  const handleAiAnswers = async () => {
+    if (gaps.length === 0) {
+      toast({ title: 'Сначала создайте пропуски', variant: 'destructive' });
+      return;
+    }
+    setAiAnswersLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('suggest-answers', {
+        body: { gaps, text: textBody, instruction },
+      });
+      if (error) throw error;
+      if (data.error) throw new Error(data.error);
+
+      const answers = data.answers as { index: number; accepted: string[]; hint: string }[];
+      setGaps(prev => prev.map((g, i) => {
+        const ai = answers.find(a => a.index === i);
+        if (!ai) return g;
+        return {
+          ...g,
+          accepted: [...new Set([...g.accepted, ...ai.accepted].filter(Boolean))],
+          hint: g.hint || ai.hint,
+        };
+      }));
+      toast({ title: `ИИ добавил ответы и подсказки ✨` });
+    } catch (err: any) {
+      toast({ title: 'Ошибка ИИ', description: err.message, variant: 'destructive' });
+    }
+    setAiAnswersLoading(false);
   };
 
   const handleSave = async () => {
@@ -514,7 +545,19 @@ export default function CreateAssignment() {
 
             {gaps.length > 0 && (
               <div className="space-y-3">
-                <h3 className="font-display font-semibold text-foreground">Найденные пропуски ({gaps.length})</h3>
+                <div className="flex items-center justify-between">
+                  <h3 className="font-display font-semibold text-foreground">Найденные пропуски ({gaps.length})</h3>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleAiAnswers}
+                    disabled={aiAnswersLoading}
+                  >
+                    {aiAnswersLoading
+                      ? <><Loader2 className="w-4 h-4 mr-1 animate-spin" /> Генерация...</>
+                      : <><Wand2 className="w-4 h-4 mr-1" /> ИИ-ответы</>}
+                  </Button>
+                </div>
                 {gaps.map((g, i) => (
                   <Card key={g.id} className="shadow-card border-0">
                     <CardContent className="pt-4 pb-3">
