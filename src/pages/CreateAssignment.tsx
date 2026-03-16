@@ -545,7 +545,19 @@ export default function CreateAssignment() {
 
             {gaps.length > 0 && (
               <div className="space-y-3">
-                <h3 className="font-display font-semibold text-foreground">Найденные пропуски ({gaps.length})</h3>
+                <div className="flex items-center justify-between">
+                  <h3 className="font-display font-semibold text-foreground">Найденные пропуски ({gaps.length})</h3>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleAiAnswers}
+                    disabled={aiAnswersLoading}
+                  >
+                    {aiAnswersLoading
+                      ? <><Loader2 className="w-4 h-4 mr-1 animate-spin" /> Генерация...</>
+                      : <><Wand2 className="w-4 h-4 mr-1" /> ИИ-ответы</>}
+                  </Button>
+                </div>
                 {gaps.map((g, i) => (
                   <Card key={g.id} className="shadow-card border-0">
                     <CardContent className="pt-4 pb-3">
