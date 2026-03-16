@@ -33,9 +33,10 @@ export default function CreateAssignment() {
   const [showAiInput, setShowAiInput] = useState(false);
   const [aiInputText, setAiInputText] = useState('');
 
-  // Auto-parse gaps when text comes from URL params (OCR flow)
+  // Auto-parse gaps or auto-suggest when text comes from URL params (OCR flow)
   useEffect(() => {
     const text = searchParams.get('text') || '';
+    const shouldSuggest = searchParams.get('suggest') === '1';
     if (text) {
       const regex = /\{\{(.+?)\}\}/g;
       const newGaps: GapData[] = [];
@@ -46,6 +47,9 @@ export default function CreateAssignment() {
       }
       if (newGaps.length > 0) {
         setGaps(newGaps);
+      } else if (shouldSuggest) {
+        // Auto-trigger AI suggestion for plain text from OCR
+        setTimeout(() => handleAiSuggest(text), 500);
       }
     }
   }, []);
