@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -8,7 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Plus, Eye, Sparkles, Loader2, Camera } from 'lucide-react';
+import { ArrowLeft, Plus, Eye, Sparkles, Loader2, Save } from 'lucide-react';
 
 interface GapData {
   id: string;
@@ -30,8 +30,27 @@ export default function CreateAssignment() {
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
-  const [aiInputText, setAiInputText] = useState('');
   const [showAiInput, setShowAiInput] = useState(false);
+  const [aiInputText, setAiInputText] = useState('');
+
+  // Auto-parse gaps when text comes from URL params (OCR flow)
+  useEffect(() => {
+    const text = searchParams.get('text') || '';
+    if (text) {
+      const regex = /\{\{(.+?)\}\}/g;
+      const newGaps: GapData[] = [];
+      let match;
+      while ((match = regex.exec(text)) !== null) {
+        const word = match[1].trim();
+        newGaps.push({ id: crypto.randomUUID(), word, accepted: [], hint: '' });
+      }
+      if (newGaps.length > 0) {
+        setGaps(newGaps);
+      }
+    }
+  }, []);
+
+  const hasGapsInText = /\{\{.+?\}\}/.test(textBody);
 
   const parseGaps = () => {
     const regex = /\{\{(.+?)\}\}/g;
@@ -57,15 +76,16 @@ export default function CreateAssignment() {
     });
   };
 
-  const handleAiSuggest = async () => {
-    if (!aiInputText.trim()) {
-      toast({ title: 'Вставьте текст для ИИ-анализа', variant: 'destructive' });
+  const handleAiSuggest = async (inputText?: string) => {
+    const text = inputText || aiInputText.trim() || textBody.trim();
+    if (!text) {
+      toast({ title: 'Нет текста для анализа', variant: 'destructive' });
       return;
     }
     setAiLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke('suggest-gaps', {
-        body: { text: aiInputText.trim() },
+        body: { text },
       });
 
       if (error) throw error;
@@ -73,7 +93,7 @@ export default function CreateAssignment() {
 
       setTitle(data.title || title);
       setInstruction(data.instruction || instruction);
-      setTextBody(data.text_with_gaps || aiInputText);
+      setTextBody(data.text_with_gaps || text);
       setShowAiInput(false);
       toast({ title: `ИИ предложил ${data.gap_count || '?'} пропусков ✨` });
 
@@ -82,8 +102,8 @@ export default function CreateAssignment() {
         const regex = /\{\{(.+?)\}\}/g;
         const newGaps: GapData[] = [];
         let match;
-        const text = data.text_with_gaps || '';
-        while ((match = regex.exec(text)) !== null) {
+        const resultText = data.text_with_gaps || '';
+        while ((match = regex.exec(resultText)) !== null) {
           const word = match[1].trim();
           newGaps.push({ id: crypto.randomUUID(), word, accepted: [], hint: '' });
         }
@@ -114,7 +134,7 @@ export default function CreateAssignment() {
     })();
 
     if (currentGaps.length === 0) {
-      toast({ title: 'Добавьте пропуски', description: 'Оберните слова в {{двойные скобки}}', variant: 'destructive' });
+      toast({ title: 'Добавьте пропуски', description: 'Оберните слова в {{двойные скобки}} или используйте ИИ', variant: 'destructive' });
       return;
     }
 
@@ -124,8 +144,8 @@ export default function CreateAssignment() {
       title: title.trim(),
       instruction: instruction.trim() || null,
       text_body: textBody,
-      task_type: 'fill_gaps',
-      status: 'draft',
+      task_type: 'fill_gaps' as const,
+      status: 'draft' as const,
     }).select().single();
 
     if (error || !assignment) {
@@ -149,7 +169,7 @@ export default function CreateAssignment() {
       toast({ title: 'Ошибка создания пропусков', description: gapError.message, variant: 'destructive' });
     } else {
       toast({ title: 'Задание создано! ✨' });
-      navigate('/');
+      navigate('/assignments');
     }
     setSaving(false);
   };
@@ -165,10 +185,13 @@ export default function CreateAssignment() {
             <h1 className="text-xl font-display font-bold text-foreground">Новое задание</h1>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => { parseGaps(); setPreview(!preview); }}>
-              <Eye className="w-4 h-4 mr-1" /> {preview ? 'Редактор' : 'Предпросмотр'}
-            </Button>
+            {hasGapsInText && (
+              <Button variant="outline" size="sm" onClick={() => { parseGaps(); setPreview(!preview); }}>
+                <Eye className="w-4 h-4 mr-1" /> {preview ? 'Редактор' : 'Предпросмотр'}
+              </Button>
+            )}
             <Button variant="hero" size="sm" onClick={handleSave} disabled={saving}>
+              <Save className="w-4 h-4 mr-1" />
               {saving ? 'Сохранение...' : 'Сохранить'}
             </Button>
           </div>
@@ -197,15 +220,15 @@ export default function CreateAssignment() {
                       <Sparkles className="w-5 h-5 text-primary" />
                       <h3 className="font-display font-semibold text-foreground">ИИ-генерация пропусков</h3>
                     </div>
-                    <p className="text-sm text-muted-foreground">Вставьте английский текст, и ИИ предложит какие слова скрыть для упражнения</p>
+                    <p className="text-sm text-muted-foreground">Вставьте английский текст, и ИИ предложит какие слова скрыть</p>
                     <Textarea
-                      placeholder="She goes to school every day. They are playing football now. He has already finished his homework."
+                      placeholder="She goes to school every day. They are playing football now."
                       value={aiInputText}
                       onChange={e => setAiInputText(e.target.value)}
                       className="min-h-[120px]"
                     />
                     <div className="flex gap-2">
-                      <Button variant="hero" onClick={handleAiSuggest} disabled={aiLoading} className="flex-1">
+                      <Button variant="hero" onClick={() => handleAiSuggest()} disabled={aiLoading} className="flex-1">
                         {aiLoading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Анализ...</> : <><Sparkles className="w-4 h-4 mr-2" /> Предложить пропуски</>}
                       </Button>
                       <Button variant="ghost" onClick={() => setShowAiInput(false)}>Отмена</Button>
@@ -244,16 +267,25 @@ export default function CreateAssignment() {
                 Оберните слова-ответы в {"{{двойные скобки}}"}, чтобы создать пропуски. Например: She {"{{goes}}"} to school.
               </p>
               <Textarea
-                placeholder={`She {{goes}} to school every day.\nThey {{are}} playing football now.\nHe {{has}} already finished his homework.`}
+                placeholder={`She {{goes}} to school every day.\nThey {{are}} playing football now.`}
                 value={textBody}
                 onChange={e => setTextBody(e.target.value)}
                 className="min-h-[200px] font-mono text-sm"
               />
             </div>
 
-            <Button variant="outline" onClick={parseGaps} className="w-full">
-              <Plus className="w-4 h-4 mr-2" /> Обнаружить пропуски
-            </Button>
+            {/* Action buttons based on text state */}
+            {textBody.trim() && !hasGapsInText && (
+              <Button variant="hero" onClick={() => handleAiSuggest(textBody)} disabled={aiLoading} className="w-full">
+                {aiLoading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> ИИ анализирует текст...</> : <><Sparkles className="w-4 h-4 mr-2" /> Предложить пропуски с ИИ</>}
+              </Button>
+            )}
+
+            {hasGapsInText && (
+              <Button variant="outline" onClick={parseGaps} className="w-full">
+                <Plus className="w-4 h-4 mr-2" /> Обнаружить пропуски
+              </Button>
+            )}
 
             {gaps.length > 0 && (
               <div className="space-y-3">
