@@ -15,7 +15,6 @@ import StudentTask from "./pages/StudentTask";
 import JoinClass from "./pages/JoinClass";
 import OcrUpload from "./pages/OcrUpload";
 import NotFound from "./pages/NotFound";
-import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
