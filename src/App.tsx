@@ -7,6 +7,12 @@ import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import AuthPage from "./pages/AuthPage";
 import TeacherDashboard from "./pages/TeacherDashboard";
 import StudentDashboard from "./pages/StudentDashboard";
+import ClassesPage from "./pages/ClassesPage";
+import CreateAssignment from "./pages/CreateAssignment";
+import AssignmentsPage from "./pages/AssignmentsPage";
+import ResultsPage from "./pages/ResultsPage";
+import StudentTask from "./pages/StudentTask";
+import JoinClass from "./pages/JoinClass";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -31,14 +37,25 @@ function AppRoutes() {
     );
   }
 
+  if (role === 'student') {
+    return (
+      <Routes>
+        <Route path="/" element={<StudentDashboard />} />
+        <Route path="/join" element={<JoinClass />} />
+        <Route path="/task/:publicationId" element={<StudentTask />} />
+        <Route path="/auth" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    );
+  }
+
   return (
     <Routes>
-      <Route
-        path="/"
-        element={
-          role === 'student' ? <StudentDashboard /> : <TeacherDashboard />
-        }
-      />
+      <Route path="/" element={<TeacherDashboard />} />
+      <Route path="/classes" element={<ClassesPage />} />
+      <Route path="/create" element={<CreateAssignment />} />
+      <Route path="/assignments" element={<AssignmentsPage />} />
+      <Route path="/results/:assignmentId" element={<ResultsPage />} />
       <Route path="/auth" element={<Navigate to="/" replace />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
