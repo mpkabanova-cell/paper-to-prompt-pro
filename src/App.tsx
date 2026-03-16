@@ -13,6 +13,7 @@ import AssignmentsPage from "./pages/AssignmentsPage";
 import ResultsPage from "./pages/ResultsPage";
 import StudentTask from "./pages/StudentTask";
 import JoinClass from "./pages/JoinClass";
+import OcrUpload from "./pages/OcrUpload";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -55,6 +56,7 @@ function AppRoutes() {
       <Route path="/classes" element={<ClassesPage />} />
       <Route path="/create" element={<CreateAssignment />} />
       <Route path="/assignments" element={<AssignmentsPage />} />
+      <Route path="/ocr" element={<OcrUpload />} />
       <Route path="/results/:assignmentId" element={<ResultsPage />} />
       <Route path="/auth" element={<Navigate to="/" replace />} />
       <Route path="*" element={<NotFound />} />

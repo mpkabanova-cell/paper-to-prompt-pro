@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -7,8 +7,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, X, Eye } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Plus, Eye, Sparkles, Loader2, Camera } from 'lucide-react';
 
 interface GapData {
   id: string;
@@ -21,15 +21,18 @@ export default function CreateAssignment() {
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const [title, setTitle] = useState('');
-  const [instruction, setInstruction] = useState('');
-  const [textBody, setTextBody] = useState('');
+  const [title, setTitle] = useState(searchParams.get('title') || '');
+  const [instruction, setInstruction] = useState(searchParams.get('instruction') || '');
+  const [textBody, setTextBody] = useState(searchParams.get('text') || '');
   const [gaps, setGaps] = useState<GapData[]>([]);
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiInputText, setAiInputText] = useState('');
+  const [showAiInput, setShowAiInput] = useState(false);
 
-  // Parse text: words in {{double braces}} become gaps
   const parseGaps = () => {
     const regex = /\{\{(.+?)\}\}/g;
     const newGaps: GapData[] = [];
@@ -54,13 +57,50 @@ export default function CreateAssignment() {
     });
   };
 
+  const handleAiSuggest = async () => {
+    if (!aiInputText.trim()) {
+      toast({ title: 'Вставьте текст для ИИ-анализа', variant: 'destructive' });
+      return;
+    }
+    setAiLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('suggest-gaps', {
+        body: { text: aiInputText.trim() },
+      });
+
+      if (error) throw error;
+      if (data.error) throw new Error(data.error);
+
+      setTitle(data.title || title);
+      setInstruction(data.instruction || instruction);
+      setTextBody(data.text_with_gaps || aiInputText);
+      setShowAiInput(false);
+      toast({ title: `ИИ предложил ${data.gap_count || '?'} пропусков ✨` });
+
+      // Auto-parse gaps
+      setTimeout(() => {
+        const regex = /\{\{(.+?)\}\}/g;
+        const newGaps: GapData[] = [];
+        let match;
+        const text = data.text_with_gaps || '';
+        while ((match = regex.exec(text)) !== null) {
+          const word = match[1].trim();
+          newGaps.push({ id: crypto.randomUUID(), word, accepted: [], hint: '' });
+        }
+        setGaps(newGaps);
+      }, 100);
+    } catch (err: any) {
+      toast({ title: 'Ошибка ИИ', description: err.message, variant: 'destructive' });
+    }
+    setAiLoading(false);
+  };
+
   const handleSave = async () => {
     if (!user || !title.trim() || !textBody.trim()) {
       toast({ title: 'Заполните название и текст задания', variant: 'destructive' });
       return;
     }
 
-    parseGaps();
     const currentGaps = (() => {
       const regex = /\{\{(.+?)\}\}/g;
       const result: GapData[] = [];
@@ -94,7 +134,6 @@ export default function CreateAssignment() {
       return;
     }
 
-    // Insert gaps
     const gapInserts = currentGaps.map((g, i) => ({
       assignment_id: assignment.id,
       gap_order: i + 1,
@@ -149,6 +188,46 @@ export default function CreateAssignment() {
           </Card>
         ) : (
           <div className="space-y-6">
+            {/* AI Suggest Block */}
+            <Card className="shadow-card border-0 border-l-4 border-l-primary">
+              <CardContent className="pt-5 pb-4">
+                {showAiInput ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Sparkles className="w-5 h-5 text-primary" />
+                      <h3 className="font-display font-semibold text-foreground">ИИ-генерация пропусков</h3>
+                    </div>
+                    <p className="text-sm text-muted-foreground">Вставьте английский текст, и ИИ предложит какие слова скрыть для упражнения</p>
+                    <Textarea
+                      placeholder="She goes to school every day. They are playing football now. He has already finished his homework."
+                      value={aiInputText}
+                      onChange={e => setAiInputText(e.target.value)}
+                      className="min-h-[120px]"
+                    />
+                    <div className="flex gap-2">
+                      <Button variant="hero" onClick={handleAiSuggest} disabled={aiLoading} className="flex-1">
+                        {aiLoading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Анализ...</> : <><Sparkles className="w-4 h-4 mr-2" /> Предложить пропуски</>}
+                      </Button>
+                      <Button variant="ghost" onClick={() => setShowAiInput(false)}>Отмена</Button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => setShowAiInput(true)}
+                    className="flex items-center gap-3 w-full text-left"
+                  >
+                    <div className="w-10 h-10 rounded-xl gradient-hero flex items-center justify-center shrink-0">
+                      <Sparkles className="w-5 h-5 text-primary-foreground" />
+                    </div>
+                    <div>
+                      <p className="font-display font-semibold text-foreground">Создать с помощью ИИ</p>
+                      <p className="text-sm text-muted-foreground">Вставьте текст — ИИ предложит пропуски</p>
+                    </div>
+                  </button>
+                )}
+              </CardContent>
+            </Card>
+
             <div className="space-y-2">
               <Label className="font-display font-semibold">Название задания</Label>
               <Input placeholder="Present Simple: заполни пропуски" value={title} onChange={e => setTitle(e.target.value)} />

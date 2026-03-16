@@ -39,8 +39,8 @@ export default function TeacherDashboard() {
 
   const quickActions = [
     { icon: PenLine, label: 'Вручную', description: 'Создать с нуля', color: 'gradient-accent', onClick: () => navigate('/create') },
-    { icon: Sparkles, label: 'С помощью ИИ', description: 'Скоро', color: 'gradient-hero', onClick: () => {} },
-    { icon: Camera, label: 'Из фото', description: 'Скоро', color: 'gradient-primary', onClick: () => {} },
+    { icon: Sparkles, label: 'С помощью ИИ', description: 'ИИ предложит пропуски', color: 'gradient-hero', onClick: () => navigate('/create') },
+    { icon: Camera, label: 'Из фото', description: 'Загрузить фото учебника', color: 'gradient-primary', onClick: () => navigate('/ocr') },
     { icon: Headphones, label: 'С аудио', description: 'Скоро', color: 'gradient-warm', onClick: () => {} },
   ];
 
