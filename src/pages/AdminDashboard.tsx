@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
 import { LogOut, Shield, Users, FileText, BarChart3, DollarSign, Loader2, Activity, Calendar } from 'lucide-react';
+import { ru } from '@/lib/pluralize';
 
 const USD_TO_RUB = 92;
 
@@ -99,13 +100,13 @@ export default function AdminDashboard() {
           <div className="space-y-6">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {[
-                { label: 'Учителей', value: overview.totalTeachers, color: 'gradient-primary' },
-                { label: 'Учеников', value: overview.totalStudents, color: 'gradient-accent' },
-                { label: 'Заданий', value: overview.totalAssignments, color: 'gradient-warm' },
-                { label: 'Классов', value: overview.totalClasses, color: 'gradient-hero' },
-                { label: 'Публикаций', value: overview.totalPublications, color: 'gradient-primary' },
-                { label: 'Попыток', value: overview.totalAttempts, color: 'gradient-accent' },
-                { label: 'ИИ-запросов', value: overview.totalAiRequests, color: 'gradient-warm' },
+                { label: ru.teacher(overview.totalTeachers).replace(/^\d+\s/, ''), value: overview.totalTeachers, color: 'gradient-primary' },
+                { label: ru.student(overview.totalStudents).replace(/^\d+\s/, ''), value: overview.totalStudents, color: 'gradient-accent' },
+                { label: ru.assignment(overview.totalAssignments).replace(/^\d+\s/, ''), value: overview.totalAssignments, color: 'gradient-warm' },
+                { label: ru.class(overview.totalClasses).replace(/^\d+\s/, ''), value: overview.totalClasses, color: 'gradient-hero' },
+                { label: ru.publication(overview.totalPublications).replace(/^\d+\s/, ''), value: overview.totalPublications, color: 'gradient-primary' },
+                { label: ru.attempt(overview.totalAttempts).replace(/^\d+\s/, ''), value: overview.totalAttempts, color: 'gradient-accent' },
+                { label: ru.request(overview.totalAiRequests).replace(/^\d+\s/, ''), value: overview.totalAiRequests, color: 'gradient-warm' },
                 { label: 'Расходы ИИ', value: fmtUsd(overview.totalAiCostUsd), color: 'gradient-hero', sub: fmtRub(overview.totalAiCostUsd) },
               ].map((s, i) => (
                 <Card key={i} className="shadow-card border-0 overflow-hidden">
@@ -135,7 +136,7 @@ export default function AdminDashboard() {
                       <CardContent className="py-3 px-4 flex items-center justify-between">
                         <div>
                           <p className="font-display font-bold text-foreground text-sm">{action}</p>
-                          <p className="text-xs text-muted-foreground">{data.count} запросов</p>
+                          <p className="text-xs text-muted-foreground">{ru.request(data.count)}</p>
                         </div>
                         <div className="text-right">
                           <p className="font-display font-bold text-foreground text-sm">{fmtUsd(data.cost_usd)}</p>
@@ -162,7 +163,7 @@ export default function AdminDashboard() {
                       <CardContent className="py-3 px-4 flex items-center justify-between">
                         <div>
                           <p className="font-display font-bold text-foreground text-sm">{new Date(day).toLocaleDateString('ru')}</p>
-                          <p className="text-xs text-muted-foreground">{data.count} запросов</p>
+                          <p className="text-xs text-muted-foreground">{ru.request(data.count)}</p>
                         </div>
                         <div className="text-right">
                           <p className="font-display font-bold text-foreground text-sm">{fmtUsd(data.cost_usd)}</p>
@@ -187,7 +188,7 @@ export default function AdminDashboard() {
                       <CardContent className="py-3 px-4 flex items-center justify-between">
                         <div>
                           <p className="font-display font-bold text-foreground text-sm">{data.name || uid.substring(0, 8)}</p>
-                          <p className="text-xs text-muted-foreground">{data.count} запросов</p>
+                          <p className="text-xs text-muted-foreground">{ru.request(data.count)}</p>
                         </div>
                         <div className="text-right">
                           <p className="font-display font-bold text-foreground text-sm">{fmtUsd(data.cost_usd)}</p>

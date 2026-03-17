@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Camera, Upload, Loader2, FileText, Sparkles } from 'lucide-react';
+import { ru } from '@/lib/pluralize';
 
 interface Exercise {
   number: string;
@@ -62,7 +63,7 @@ export default function OcrUpload() {
       if (error) throw error;
       if (data.error) throw new Error(data.error);
       setResult(data as OcrResult);
-      toast({ title: `Распознано ${data.exercises?.length || 0} упражнений! 📖` });
+      toast({ title: `${ru.exercise(data.exercises?.length || 0)} распознано! 📖` });
     } catch (err: any) {
       toast({ title: 'Ошибка OCR', description: err.message, variant: 'destructive' });
     }
@@ -283,7 +284,7 @@ export default function OcrUpload() {
                 {/* Separate blocks — primary if multiple exercises */}
                 {result.exercises.length > 1 && (
                   <Button variant="hero" className="w-full" size="lg" onClick={handleSeparateBlocks}>
-                    📋 {result.exercises.length} отдельных заданий
+                    📋 {ru.assignment(result.exercises.length)} отдельно
                   </Button>
                 )}
 

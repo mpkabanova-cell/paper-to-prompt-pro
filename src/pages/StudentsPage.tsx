@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft, Users, Copy, Link2, UserPlus } from 'lucide-react';
+import { ru } from '@/lib/pluralize';
 
 interface StudentItem {
   studentId: string;
@@ -141,7 +142,7 @@ export default function StudentsPage() {
 
         {/* Students list */}
         <h3 className="text-base font-display font-bold text-foreground mb-3">
-          Все ученики ({students.length})
+          {students.length === 0 ? 'Все ученики (0)' : `Всего ${ru.student(students.length)}`}
         </h3>
 
         {loading ? (

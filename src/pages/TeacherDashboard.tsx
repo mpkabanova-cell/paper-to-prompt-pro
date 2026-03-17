@@ -8,6 +8,7 @@ import {
   FileText, Users, Plus, CheckCircle2, LogOut, BookOpen,
   FolderOpen, BarChart3, Sparkles, UserCheck
 } from 'lucide-react';
+import { ru } from '@/lib/pluralize';
 
 export default function TeacherDashboard() {
   const { user, signOut } = useAuth();
@@ -105,7 +106,7 @@ export default function TeacherDashboard() {
                 </div>
                 <div className="text-center sm:text-left">
                   <p className="text-xl sm:text-2xl font-display font-extrabold text-foreground">{stats.assignments}</p>
-                  <p className="text-[10px] sm:text-xs text-muted-foreground">Заданий</p>
+                  <p className="text-[10px] sm:text-xs text-muted-foreground">{stats.assignments === 0 ? 'Заданий' : ru.assignment(stats.assignments).replace(/^\d+\s/, '')}</p>
                 </div>
               </div>
             </CardContent>
@@ -119,7 +120,7 @@ export default function TeacherDashboard() {
                 </div>
                 <div className="text-center sm:text-left">
                   <p className="text-xl sm:text-2xl font-display font-extrabold text-foreground">{stats.students}</p>
-                  <p className="text-[10px] sm:text-xs text-muted-foreground">Учеников</p>
+                  <p className="text-[10px] sm:text-xs text-muted-foreground">{stats.students === 0 ? 'Учеников' : ru.student(stats.students).replace(/^\d+\s/, '')}</p>
                 </div>
               </div>
             </CardContent>

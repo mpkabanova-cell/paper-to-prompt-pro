@@ -17,6 +17,8 @@ import {
   Bold, Italic, Underline, List, ListOrdered,
   Globe, MessageSquare
 } from 'lucide-react';
+import { ru } from '@/lib/pluralize';
+import { FileUploadButton } from '@/components/FileUploadButton';
 import {
   DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors,
   DragEndEvent
@@ -527,7 +529,7 @@ export default function CreateAssignment() {
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setOcrResult(data as OcrResult);
-      toast({ title: `Распознано ${data?.exercises?.length || 0} упражнений 📝` });
+      toast({ title: `${ru.exercise(data?.exercises?.length || 0)} распознано 📝` });
     } catch (err: any) {
       toast({ title: 'Ошибка OCR', description: err.message, variant: 'destructive' });
     }
@@ -630,7 +632,7 @@ export default function CreateAssignment() {
       if (!instruction.trim() && firstAiInstruction) setInstruction(firstAiInstruction);
 
       clearOcrState();
-      toast({ title: `Создано ${processedExercises.length} отдельных заданий ✅` });
+      toast({ title: `Создано ${ru.assignment(processedExercises.length)} ✅` });
     } catch (err: any) {
       toast({ title: 'Ошибка обработки OCR', description: err.message, variant: 'destructive' });
     }
@@ -656,7 +658,7 @@ export default function CreateAssignment() {
         newGaps.push({ id: crypto.randomUUID(), word: match[1].trim(), accepted: [], hint: '' });
       }
       updateMechanicBlock(blockId, { textBody: newText, gaps: newGaps });
-      toast({ title: `ИИ предложил ${data.gap_count || newGaps.length} пропусков ✨` });
+      toast({ title: `ИИ предложил ${ru.gap(data.gap_count || newGaps.length)} ✨` });
     } catch (err: any) {
       toast({ title: 'Ошибка ИИ', description: err.message, variant: 'destructive' });
     }
@@ -1180,10 +1182,7 @@ export default function CreateAssignment() {
                 <Button variant="outline" size="sm" onClick={() => handleAiSuggest(block.id)} disabled={aiLoading || !block.textBody?.trim()}>
                   {aiLoading ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Sparkles className="w-3 h-3 mr-1" />} ИИ-пропуски
                 </Button>
-                <label className="cursor-pointer">
-                  <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhotoSelect(block.id)} />
-                  <Button variant="outline" size="sm" asChild><span><Camera className="w-3 h-3 mr-1" /> Из файла</span></Button>
-                </label>
+                <FileUploadButton onFileSelect={handlePhotoSelect(block.id)} blockId={block.id} />
               </div>
 
               {ocrImagePreview && ocrTargetBlockId === block.id && (
@@ -1197,7 +1196,7 @@ export default function CreateAssignment() {
                       </Button>
                     ) : (
                       <div className="text-xs text-muted-foreground">
-                        Найдено упражнений: <span className="font-semibold text-foreground">{ocrResult.exercises?.length || 0}</span>
+                        Найдено: <span className="font-semibold text-foreground">{ru.exercise(ocrResult.exercises?.length || 0)}</span>
                         {' · '}
                         Уверенность: <span className="font-semibold text-foreground">{Math.round((ocrResult.confidence || 0) * 100)}%</span>
                       </div>
@@ -1224,7 +1223,7 @@ export default function CreateAssignment() {
                       {!ocrAiProcessing && (
                         <div className="grid gap-2 sm:grid-cols-2">
                           <Button variant="hero" size="sm" onClick={applyOcrAsSeparateAssignments}>
-                            📋 {(ocrResult.exercises?.length || 1)} отдельных заданий
+                            📋 {ru.assignment(ocrResult.exercises?.length || 1)} отдельно
                           </Button>
                           <Button variant="outline" size="sm" onClick={applyOcrAsOneAssignment}>
                             Одно задание из всего текста
@@ -1291,10 +1290,7 @@ export default function CreateAssignment() {
           {block.mechanic === 'multiple_choice' && (
             <div className="space-y-3">
               {/* Из файла for MC */}
-              <label className="cursor-pointer inline-block">
-                <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhotoSelect(block.id)} />
-                <Button variant="outline" size="sm" asChild><span><Camera className="w-3 h-3 mr-1" /> Из файла</span></Button>
-              </label>
+              <FileUploadButton onFileSelect={handlePhotoSelect(block.id)} blockId={block.id} />
               {ocrImagePreview && ocrTargetBlockId === block.id && (
                 <div className="space-y-2 p-3 bg-muted/50 rounded-xl border border-border">
                   <div className="flex gap-2 items-center">
@@ -1368,10 +1364,7 @@ export default function CreateAssignment() {
           {/* Matching */}
           {block.mechanic === 'matching' && (
             <div className="space-y-2">
-              <label className="cursor-pointer inline-block">
-                <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhotoSelect(block.id)} />
-                <Button variant="outline" size="sm" asChild><span><Camera className="w-3 h-3 mr-1" /> Из файла</span></Button>
-              </label>
+              <FileUploadButton onFileSelect={handlePhotoSelect(block.id)} blockId={block.id} />
               {ocrImagePreview && ocrTargetBlockId === block.id && (
                 <div className="space-y-2 p-3 bg-muted/50 rounded-xl border border-border">
                   <div className="flex gap-2 items-center">
@@ -1416,10 +1409,7 @@ export default function CreateAssignment() {
           {/* Word order */}
           {block.mechanic === 'word_order' && (
             <div className="space-y-2">
-              <label className="cursor-pointer inline-block">
-                <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhotoSelect(block.id)} />
-                <Button variant="outline" size="sm" asChild><span><Camera className="w-3 h-3 mr-1" /> Из файла</span></Button>
-              </label>
+              <FileUploadButton onFileSelect={handlePhotoSelect(block.id)} blockId={block.id} />
               {ocrImagePreview && ocrTargetBlockId === block.id && (
                 <div className="space-y-2 p-3 bg-muted/50 rounded-xl border border-border">
                   <div className="flex gap-2 items-center">
