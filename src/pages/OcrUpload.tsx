@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Camera, Upload, Loader2, FileText, Sparkles } from 'lucide-react';
+import { ru } from '@/lib/pluralize';
 
 interface Exercise {
   number: string;
