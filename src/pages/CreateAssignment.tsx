@@ -300,9 +300,36 @@ export default function CreateAssignment() {
     load();
   }, [editId, user]);
 
-  // Auto-create from URL params
+  // Auto-create from URL params or sessionStorage (OCR multi-exercise)
   useEffect(() => {
     if (isEdit || blocks.length > 0) return;
+
+    // Check for OCR multi-exercise data in sessionStorage
+    const ocrData = sessionStorage.getItem('ocr_exercises');
+    if (ocrData) {
+      sessionStorage.removeItem('ocr_exercises');
+      try {
+        const exercises = JSON.parse(ocrData) as { number: string; instruction?: string; text: string }[];
+        const newBlocks: Block[] = exercises.map(ex => {
+          const regex = /\{\{(.+?)\}\}/g;
+          const gaps: GapData[] = [];
+          let match;
+          while ((match = regex.exec(ex.text)) !== null) {
+            gaps.push({ id: crypto.randomUUID(), word: match[1].trim(), accepted: [], hint: '' });
+          }
+          return {
+            type: 'mechanic' as const, id: crypto.randomUUID(), mechanic: 'fill_gaps' as MechanicType,
+            textBody: ex.text, gaps, mcQuestions: [], matchPairs: [], wordOrderSentences: [],
+          };
+        });
+        if (newBlocks.length > 0) {
+          setBlocks(newBlocks);
+          if (!title && exercises[0]) setTitle(searchParams.get('title') || `Упражнение ${exercises[0].number}`);
+          return;
+        }
+      } catch {}
+    }
+
     const text = searchParams.get('text') || '';
     const mode = (searchParams.get('mode') as MechanicType) || 'fill_gaps';
     if (text) {
