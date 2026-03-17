@@ -8,6 +8,7 @@ import {
   FileText, Users, Plus, CheckCircle2, LogOut, BookOpen,
   FolderOpen, BarChart3, Sparkles, UserCheck
 } from 'lucide-react';
+import { ru } from '@/lib/pluralize';
 
 export default function TeacherDashboard() {
   const { user, signOut } = useAuth();
