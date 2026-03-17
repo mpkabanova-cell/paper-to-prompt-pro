@@ -119,7 +119,7 @@ export default function TeacherDashboard() {
                 </div>
                 <div className="text-center sm:text-left">
                   <p className="text-xl sm:text-2xl font-display font-extrabold text-foreground">{stats.students}</p>
-                  <p className="text-[10px] sm:text-xs text-muted-foreground">Учеников</p>
+                  <p className="text-[10px] sm:text-xs text-muted-foreground">{stats.students === 0 ? 'Учеников' : ru.student(stats.students).replace(/^\d+\s/, '')}</p>
                 </div>
               </div>
             </CardContent>

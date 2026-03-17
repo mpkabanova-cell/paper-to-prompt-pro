@@ -188,7 +188,7 @@ export default function AdminDashboard() {
                       <CardContent className="py-3 px-4 flex items-center justify-between">
                         <div>
                           <p className="font-display font-bold text-foreground text-sm">{data.name || uid.substring(0, 8)}</p>
-                          <p className="text-xs text-muted-foreground">{data.count} запросов</p>
+                          <p className="text-xs text-muted-foreground">{ru.request(data.count)}</p>
                         </div>
                         <div className="text-right">
                           <p className="font-display font-bold text-foreground text-sm">{fmtUsd(data.cost_usd)}</p>
