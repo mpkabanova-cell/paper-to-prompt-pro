@@ -660,7 +660,7 @@ export default function CreateAssignment() {
             {/* Task type selector */}
             <div>
               <Label className="font-display font-semibold text-sm mb-3 block">Тип задания</Label>
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                 {TASK_TYPES.map(t => (
                   <button key={t.mode} onClick={() => setTaskMode(t.mode)}
                     className={`flex flex-col items-center gap-2 p-3 rounded-2xl border-2 transition-all ${taskMode === t.mode ? 'border-primary bg-primary/5 shadow-card' : 'border-border bg-card hover:border-primary/30'}`}>
