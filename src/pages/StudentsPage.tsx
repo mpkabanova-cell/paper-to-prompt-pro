@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft, Users, Copy, Link2, UserPlus } from 'lucide-react';
+import { ru } from '@/lib/pluralize';
 
 interface StudentItem {
   studentId: string;
