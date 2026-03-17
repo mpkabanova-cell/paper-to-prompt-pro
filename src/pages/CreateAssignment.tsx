@@ -507,7 +507,7 @@ export default function CreateAssignment() {
     setOcrMimeType(file.type);
     setOcrTargetBlockId(blockId);
     setOcrResult(null);
-    setOcrUseAiAnswers(true);
+    setOcrUseAiAnswers(false);
     const reader = new FileReader();
     reader.onload = (ev) => {
       const dataUrl = ev.target?.result as string;

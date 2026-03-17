@@ -31,7 +31,7 @@ export default function OcrUpload() {
   const [mimeType, setMimeType] = useState<string>('image/jpeg');
   const [processing, setProcessing] = useState(false);
   const [result, setResult] = useState<OcrResult | null>(null);
-  const [useAiAnswers, setUseAiAnswers] = useState(true);
+  const [useAiAnswers, setUseAiAnswers] = useState(false);
   const [aiProcessing, setAiProcessing] = useState(false);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
