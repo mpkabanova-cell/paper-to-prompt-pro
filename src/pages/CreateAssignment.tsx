@@ -1196,7 +1196,7 @@ export default function CreateAssignment() {
                       </Button>
                     ) : (
                       <div className="text-xs text-muted-foreground">
-                        Найдено упражнений: <span className="font-semibold text-foreground">{ocrResult.exercises?.length || 0}</span>
+                        Найдено: <span className="font-semibold text-foreground">{ru.exercise(ocrResult.exercises?.length || 0)}</span>
                         {' · '}
                         Уверенность: <span className="font-semibold text-foreground">{Math.round((ocrResult.confidence || 0) * 100)}%</span>
                       </div>
