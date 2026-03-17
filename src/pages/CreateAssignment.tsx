@@ -288,7 +288,7 @@ export default function CreateAssignment() {
   const [ocrProcessing, setOcrProcessing] = useState(false);
   const [ocrTargetBlockId, setOcrTargetBlockId] = useState<string | null>(null);
   const [ocrResult, setOcrResult] = useState<OcrResult | null>(null);
-  const [ocrUseAiAnswers, setOcrUseAiAnswers] = useState(true);
+  const [ocrUseAiAnswers, setOcrUseAiAnswers] = useState(false);
   const [ocrAiProcessing, setOcrAiProcessing] = useState(false);
 
   // Preview state
