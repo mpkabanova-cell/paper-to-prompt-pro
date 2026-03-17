@@ -393,7 +393,7 @@ export default function StudentTask() {
             value={answers[gap.id] || ''}
             onChange={e => setAnswers(prev => ({ ...prev, [gap.id]: e.target.value }))}
             disabled={showCorrect || !!score}
-            placeholder={gap.hint_text || `${startGap + gapIdx}`}
+            placeholder=""
           />
           {showCorrect && !isCorrect && <span className="text-xs text-success ml-1.5 font-bold">{gap.correct_answer}</span>}
         </span>
