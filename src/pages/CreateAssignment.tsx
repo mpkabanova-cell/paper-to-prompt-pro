@@ -852,7 +852,7 @@ export default function CreateAssignment() {
                   : previewAnswers[gap.id]?.trim() ? 'border-primary bg-primary/5 text-foreground' : 'border-border bg-card text-foreground'
               }`}
               value={previewAnswers[gap.id] || ''} onChange={e => { setPreviewResults(null); setPreviewAnswers(prev => ({ ...prev, [gap.id]: e.target.value })); }}
-              placeholder={gap.hint || `${gapIdx}`} disabled={isChecked}
+              disabled={isChecked}
             />
             {isChecked && !isCorrect && <span className="text-xs text-success ml-1.5 font-bold">{gap.word}</span>}
           </span>
