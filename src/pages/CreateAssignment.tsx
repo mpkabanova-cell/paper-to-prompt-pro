@@ -969,6 +969,26 @@ export default function CreateAssignment() {
                       {aiAnswersLoading === block.id ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Wand2 className="w-3 h-3 mr-1" />} ИИ-ответы
                     </Button>
                   </div>
+
+                  {/* Global gap display mode */}
+                  <div className="p-2 bg-muted/30 rounded-lg space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Label className="text-xs font-display whitespace-nowrap">Режим для всех:</Label>
+                      <Select value={block.gapDisplayMode || 'input'} onValueChange={(v: 'input' | 'dropdown') => updateMechanicBlock(block.id, { gapDisplayMode: v })}>
+                        <SelectTrigger className="h-7 text-xs w-40"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="input">Ввод текста</SelectItem>
+                          <SelectItem value="dropdown">Выпадающий список</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    {(block.gapDisplayMode === 'dropdown') && (
+                      <Input placeholder="Общие варианты для всех (через запятую)" value={(block.globalDropdownOptions || []).join(', ')}
+                        onChange={e => updateMechanicBlock(block.id, { globalDropdownOptions: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
+                        className="text-xs h-7" />
+                    )}
+                  </div>
+
                   {block.gaps!.map((g, i) => (
                     <div key={g.id} className="flex items-start gap-2 p-2 bg-muted/30 rounded-lg">
                       <span className="w-6 h-6 rounded-full gradient-primary flex items-center justify-center text-[10px] font-bold text-primary-foreground shrink-0 mt-0.5">{i + 1}</span>
@@ -984,6 +1004,27 @@ export default function CreateAssignment() {
                             const upd = (block.gaps || []).map(gap => gap.id === g.id ? { ...gap, hint: e.target.value } : gap);
                             updateMechanicBlock(block.id, { gaps: upd });
                           }} className="text-xs h-7" />
+                        {/* Per-gap mode override */}
+                        <div className="flex items-center gap-2">
+                          <Select value={g.gapMode || 'global'} onValueChange={(v: string) => {
+                            const upd = (block.gaps || []).map(gap => gap.id === g.id ? { ...gap, gapMode: v === 'global' ? undefined : v as 'input' | 'dropdown' } : gap);
+                            updateMechanicBlock(block.id, { gaps: upd });
+                          }}>
+                            <SelectTrigger className="h-7 text-xs w-36"><SelectValue placeholder="Как у всех" /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="global">Как у всех</SelectItem>
+                              <SelectItem value="input">Ввод текста</SelectItem>
+                              <SelectItem value="dropdown">Выпадающий список</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          {(g.gapMode === 'dropdown') && (
+                            <Input placeholder="Свои варианты (через запятую)" value={(g.dropdownOptions || []).join(', ')}
+                              onChange={e => {
+                                const upd = (block.gaps || []).map(gap => gap.id === g.id ? { ...gap, dropdownOptions: e.target.value.split(',').map(s => s.trim()).filter(Boolean) } : gap);
+                                updateMechanicBlock(block.id, { gaps: upd });
+                              }} className="text-xs h-7 flex-1" />
+                          )}
+                        </div>
                       </div>
                     </div>
                   ))}
