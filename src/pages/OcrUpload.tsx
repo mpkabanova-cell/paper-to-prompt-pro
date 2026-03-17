@@ -94,14 +94,25 @@ export default function OcrUpload() {
     const instruction = exercise.instruction || '';
     const title = `Упражнение ${exercise.number}`;
     
-    // If text has blanks, convert them to gap syntax
     if (hasGaps(text)) {
       const processedText = detectGapsInText(text);
       navigate(`/create?title=${encodeURIComponent(title)}&instruction=${encodeURIComponent(instruction)}&text=${encodeURIComponent(processedText)}`);
     } else {
-      // Plain text — navigate to create and auto-suggest gaps
       navigate(`/create?title=${encodeURIComponent(title)}&instruction=${encodeURIComponent(instruction)}&text=${encodeURIComponent(text)}&suggest=1`);
     }
+  };
+
+  // Send ALL exercises as separate blocks to the constructor
+  const handleUseAllExercises = () => {
+    if (!result || result.exercises.length === 0) return;
+    const exercises = result.exercises.map(ex => ({
+      number: ex.number,
+      instruction: ex.instruction || '',
+      text: hasGaps(ex.text) ? detectGapsInText(ex.text) : ex.text,
+    }));
+    sessionStorage.setItem('ocr_exercises', JSON.stringify(exercises));
+    const title = result.exercises.length > 1 ? `Упражнения ${result.exercises[0].number}-${result.exercises[result.exercises.length - 1].number}` : `Упражнение ${result.exercises[0].number}`;
+    navigate(`/create?title=${encodeURIComponent(title)}`);
   };
 
   const handleUseFullText = () => {
@@ -283,6 +294,13 @@ export default function OcrUpload() {
                       </>
                     )}
                   </div>
+                )}
+
+                {/* Use ALL exercises as separate blocks */}
+                {result.exercises.length > 1 && (
+                  <Button variant="hero" className="w-full" onClick={handleUseAllExercises}>
+                    📋 Все {result.exercises.length} упражнений → отдельные блоки
+                  </Button>
                 )}
               </div>
             )}

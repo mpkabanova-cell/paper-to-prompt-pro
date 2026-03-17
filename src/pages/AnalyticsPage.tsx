@@ -4,11 +4,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, BarChart3, TrendingUp, Users, AlertTriangle,
-  CheckCircle2, Target, Award, BookOpen
+  CheckCircle2, XCircle, Target, Award, BookOpen, Eye, ChevronDown, ChevronUp, Loader2
 } from 'lucide-react';
 
 interface ClassStat {
@@ -38,6 +39,25 @@ interface StudentPerformance {
   total: number;
 }
 
+interface StudentAnswer {
+  gap_id: string;
+  student_answer: string | null;
+  is_correct: boolean | null;
+  gap_correct: string;
+  gap_placeholder: string | null;
+  gap_order: number;
+}
+
+interface AttemptDetail {
+  attemptId: string;
+  assignmentTitle: string;
+  score: number | null;
+  maxScore: number | null;
+  attemptNumber: number;
+  submittedAt: string | null;
+  answers: StudentAnswer[];
+}
+
 export default function AnalyticsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -46,6 +66,9 @@ export default function AnalyticsPage() {
   const [weakSpots, setWeakSpots] = useState<WeakSpot[]>([]);
   const [students, setStudents] = useState<StudentPerformance[]>([]);
   const [loading, setLoading] = useState(true);
+  const [expandedStudent, setExpandedStudent] = useState<string | null>(null);
+  const [studentAttempts, setStudentAttempts] = useState<Record<string, AttemptDetail[]>>({});
+  const [loadingStudent, setLoadingStudent] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -201,6 +224,70 @@ export default function AnalyticsPage() {
       .sort((a, b) => b.avgScore - a.avgScore);
 
     setStudents(studentList);
+  };
+
+  const loadStudentAnswers = async (studentId: string) => {
+    if (studentAttempts[studentId]) {
+      setExpandedStudent(expandedStudent === studentId ? null : studentId);
+      return;
+    }
+    setLoadingStudent(studentId);
+    setExpandedStudent(studentId);
+
+    // Get publications
+    const pubQuery = supabase.from('task_publications').select('id, assignment_id').eq('teacher_id', user!.id);
+    if (selectedClass !== 'all') pubQuery.eq('class_id', selectedClass);
+    const { data: pubs } = await pubQuery;
+    if (!pubs) { setLoadingStudent(null); return; }
+
+    const pubIds = pubs.map(p => p.id);
+    const assignmentIds = [...new Set(pubs.map(p => p.assignment_id))];
+
+    const { data: assignments } = await supabase.from('assignments').select('id, title').in('id', assignmentIds);
+    const titleMap: Record<string, string> = {};
+    assignments?.forEach(a => { titleMap[a.id] = a.title; });
+
+    const pubAssignMap: Record<string, string> = {};
+    pubs.forEach(p => { pubAssignMap[p.id] = p.assignment_id; });
+
+    const { data: attempts } = await supabase.from('student_attempts').select('*')
+      .eq('student_id', studentId).in('publication_id', pubIds).in('status', ['submitted', 'graded'])
+      .order('submitted_at', { ascending: false });
+
+    if (!attempts || attempts.length === 0) { setStudentAttempts(prev => ({ ...prev, [studentId]: [] })); setLoadingStudent(null); return; }
+
+    const attemptIds = attempts.map(a => a.id);
+    const { data: answers } = await supabase.from('student_answers').select('gap_id, student_answer, is_correct, attempt_id').in('attempt_id', attemptIds);
+
+    const gapIds = [...new Set(answers?.map(a => a.gap_id) || [])];
+    const { data: gapsData } = await supabase.from('gaps').select('id, correct_answer, placeholder_text, gap_order')
+      .in('id', gapIds.length > 0 ? gapIds : ['none']);
+    const gapMap: Record<string, { correct: string; placeholder: string | null; order: number }> = {};
+    gapsData?.forEach(g => { gapMap[g.id] = { correct: g.correct_answer, placeholder: g.placeholder_text, order: g.gap_order }; });
+
+    const details: AttemptDetail[] = attempts.map(att => {
+      const attAnswers = (answers || []).filter(a => a.attempt_id === att.id).map(a => ({
+        gap_id: a.gap_id,
+        student_answer: a.student_answer,
+        is_correct: a.is_correct,
+        gap_correct: gapMap[a.gap_id]?.correct || '?',
+        gap_placeholder: gapMap[a.gap_id]?.placeholder || null,
+        gap_order: gapMap[a.gap_id]?.order || 0,
+      })).sort((a, b) => a.gap_order - b.gap_order);
+
+      return {
+        attemptId: att.id,
+        assignmentTitle: titleMap[pubAssignMap[att.publication_id]] || 'Задание',
+        score: att.score,
+        maxScore: att.max_score,
+        attemptNumber: att.attempt_number,
+        submittedAt: att.submitted_at,
+        answers: attAnswers,
+      };
+    });
+
+    setStudentAttempts(prev => ({ ...prev, [studentId]: details }));
+    setLoadingStudent(null);
   };
 
   const overallAvg = classStats.length > 0 ? Math.round(classStats.reduce((s, c) => s + c.avgScore, 0) / classStats.length) : 0;
@@ -373,10 +460,14 @@ export default function AnalyticsPage() {
                   <h3 className="text-base font-display font-bold text-foreground">Рейтинг учеников</h3>
                 </div>
                 <div className="space-y-2">
-                  {students.map((s, i) => (
+                  {students.map((s, i) => {
+                    const isExpanded = expandedStudent === s.studentId;
+                    const details = studentAttempts[s.studentId];
+                    const isLoading = loadingStudent === s.studentId;
+                    return (
                     <Card key={s.studentId} className="shadow-card border-0">
                       <CardContent className="pt-3 pb-3">
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 cursor-pointer" onClick={() => loadStudentAnswers(s.studentId)}>
                           <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 ${
                             i === 0 ? 'gradient-warm text-primary-foreground' : i === 1 ? 'bg-muted-foreground/20 text-foreground' : i === 2 ? 'bg-secondary/20 text-secondary' : 'bg-muted text-muted-foreground'
                           }`}>
@@ -389,10 +480,59 @@ export default function AnalyticsPage() {
                           <div className={`px-2.5 py-1 rounded-lg ${getScoreBg(s.avgScore)}`}>
                             <span className={`text-sm font-display font-bold ${getScoreColor(s.avgScore)}`}>{s.avgScore}%</span>
                           </div>
+                          <Button variant="ghost" size="icon" className="w-7 h-7 shrink-0" onClick={(e) => { e.stopPropagation(); loadStudentAnswers(s.studentId); }}>
+                            {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          </Button>
                         </div>
+
+                        {/* Expanded: student attempts with answers */}
+                        {isExpanded && details && (
+                          <div className="mt-3 border-t border-border pt-3 space-y-3">
+                            {details.length === 0 && <p className="text-xs text-muted-foreground">Нет ответов</p>}
+                            {details.map(att => {
+                              const pct = att.maxScore ? Math.round(((att.score || 0) / att.maxScore) * 100) : 0;
+                              return (
+                                <div key={att.attemptId} className="space-y-2">
+                                  <div className="flex items-center justify-between">
+                                    <div>
+                                      <p className="text-xs font-display font-bold text-foreground">{att.assignmentTitle}</p>
+                                      <p className="text-[10px] text-muted-foreground">
+                                        Попытка {att.attemptNumber} • {att.submittedAt ? new Date(att.submittedAt).toLocaleString('ru') : ''}
+                                      </p>
+                                    </div>
+                                    <Badge variant={pct >= 80 ? 'default' : pct >= 50 ? 'secondary' : 'destructive'} className="text-[10px]">
+                                      {att.score}/{att.maxScore} ({pct}%)
+                                    </Badge>
+                                  </div>
+                                  <div className="space-y-1">
+                                    {att.answers.map((ans, ai) => (
+                                      <div key={ans.gap_id} className={`flex items-start gap-1.5 px-2 py-1 rounded-lg text-xs ${ans.is_correct ? 'bg-success/5' : 'bg-destructive/5'}`}>
+                                        <span className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${ans.is_correct ? 'bg-success text-primary-foreground' : 'bg-destructive text-primary-foreground'}`}>
+                                          {ans.is_correct ? <CheckCircle2 className="w-2.5 h-2.5" /> : <XCircle className="w-2.5 h-2.5" />}
+                                        </span>
+                                        <div className="flex-1 min-w-0">
+                                          <div className="flex items-center gap-1.5">
+                                            <span className="text-muted-foreground">#{ai + 1}</span>
+                                            <span className={`font-semibold ${ans.is_correct ? 'text-success' : 'text-destructive'}`}>
+                                              {ans.student_answer || '(пусто)'}
+                                            </span>
+                                            {!ans.is_correct && (
+                                              <span className="text-success font-medium">→ {ans.gap_correct}</span>
+                                            )}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
                       </CardContent>
                     </Card>
-                  ))}
+                    );
+                  })}
                 </div>
               </section>
             )}
