@@ -4,11 +4,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, BarChart3, TrendingUp, Users, AlertTriangle,
-  CheckCircle2, Target, Award, BookOpen
+  CheckCircle2, XCircle, Target, Award, BookOpen, Eye, ChevronDown, ChevronUp, Loader2
 } from 'lucide-react';
 
 interface ClassStat {
