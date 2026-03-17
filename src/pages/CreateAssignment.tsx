@@ -548,6 +548,11 @@ export default function CreateAssignment() {
           if (!title.trim() && ai.title) setTitle(ai.title);
           if (!instruction.trim() && ai.instruction) setInstruction(ai.instruction);
         }
+      } else {
+        // Auto-wrap bare ___ into {{___}} for gap detection
+        if (!/\{\{.+?\}\}/.test(finalText) && /_{3,}/.test(finalText)) {
+          finalText = finalText.replace(/_{3,}/g, '{{___}}');
+        }
       }
 
       updateMechanicBlock(ocrTargetBlockId, {
