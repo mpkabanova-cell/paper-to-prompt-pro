@@ -78,6 +78,70 @@ function SortableWordChip({ id, word }: { id: string; word: string }) {
   );
 }
 
+/* ── Gap Editor with raw string inputs ───────────────────────── */
+function GapEditor({ gap, index, block, onUpdate }: {
+  gap: GapData; index: number; block: MechanicBlock;
+  onUpdate: (gaps: GapData[]) => void;
+}) {
+  const [acceptedRaw, setAcceptedRaw] = useState(gap.accepted.join(', '));
+  const [dropdownRaw, setDropdownRaw] = useState((gap.dropdownOptions || []).join(', '));
+
+  // Sync raw text back to data on blur
+  const commitAccepted = () => {
+    const parsed = acceptedRaw.split(',').map(s => s.trim()).filter(Boolean);
+    const upd = (block.gaps || []).map(g => g.id === gap.id ? { ...g, accepted: parsed } : g);
+    onUpdate(upd);
+  };
+
+  const commitDropdown = () => {
+    const parsed = dropdownRaw.split(',').map(s => s.trim()).filter(Boolean);
+    const upd = (block.gaps || []).map(g => g.id === gap.id ? { ...g, dropdownOptions: parsed } : g);
+    onUpdate(upd);
+  };
+
+  // Sync from external changes (e.g. AI answers)
+  useEffect(() => { setAcceptedRaw(gap.accepted.join(', ')); }, [gap.accepted.join(',')]);
+  useEffect(() => { setDropdownRaw((gap.dropdownOptions || []).join(', ')); }, [(gap.dropdownOptions || []).join(',')]);
+
+  return (
+    <div className="flex items-start gap-2 p-2 bg-muted/30 rounded-lg">
+      <span className="w-6 h-6 rounded-full gradient-primary flex items-center justify-center text-[10px] font-bold text-primary-foreground shrink-0 mt-0.5">{index + 1}</span>
+      <div className="flex-1 space-y-1">
+        <span className="font-bold text-foreground text-xs">{gap.word}</span>
+        <Input placeholder="Альтернативы (через запятую)" value={acceptedRaw}
+          onChange={e => setAcceptedRaw(e.target.value)}
+          onBlur={commitAccepted}
+          className="text-xs h-7" />
+        <Input placeholder="Подсказка" value={gap.hint}
+          onChange={e => {
+            const upd = (block.gaps || []).map(g => g.id === gap.id ? { ...g, hint: e.target.value } : g);
+            onUpdate(upd);
+          }} className="text-xs h-7" />
+        {/* Per-gap mode override */}
+        <div className="flex items-center gap-2">
+          <Select value={gap.gapMode || 'global'} onValueChange={(v: string) => {
+            const upd = (block.gaps || []).map(g => g.id === gap.id ? { ...g, gapMode: v === 'global' ? undefined : v as 'input' | 'dropdown' } : g);
+            onUpdate(upd);
+          }}>
+            <SelectTrigger className="h-7 text-xs w-36"><SelectValue placeholder="Как у всех" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="global">Как у всех</SelectItem>
+              <SelectItem value="input">Ввод текста</SelectItem>
+              <SelectItem value="dropdown">Выпадающий список</SelectItem>
+            </SelectContent>
+          </Select>
+          {(gap.gapMode === 'dropdown') && (
+            <Input placeholder="Свои варианты (через запятую)" value={dropdownRaw}
+              onChange={e => setDropdownRaw(e.target.value)}
+              onBlur={commitDropdown}
+              className="text-xs h-7 flex-1" />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ── Rich Text Editor ────────────────────────────────────────── */
 function RichTextEditor({ content, onChange }: { content: string; onChange: (html: string) => void }) {
   const editorRef = useRef<HTMLDivElement>(null);
