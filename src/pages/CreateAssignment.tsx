@@ -1290,10 +1290,7 @@ export default function CreateAssignment() {
           {block.mechanic === 'multiple_choice' && (
             <div className="space-y-3">
               {/* Из файла for MC */}
-              <label className="cursor-pointer inline-block">
-                <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhotoSelect(block.id)} />
-                <Button variant="outline" size="sm" asChild><span><Camera className="w-3 h-3 mr-1" /> Из файла</span></Button>
-              </label>
+              <FileUploadButton onFileSelect={handlePhotoSelect(block.id)} blockId={block.id} />
               {ocrImagePreview && ocrTargetBlockId === block.id && (
                 <div className="space-y-2 p-3 bg-muted/50 rounded-xl border border-border">
                   <div className="flex gap-2 items-center">
