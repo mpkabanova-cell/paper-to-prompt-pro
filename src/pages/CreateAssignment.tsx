@@ -1387,7 +1387,7 @@ export default function CreateAssignment() {
                     <div className="p-2 bg-card rounded-lg text-xs text-foreground whitespace-pre-wrap max-h-[150px] overflow-y-auto">{ocrResult.full_text}</div>
                   )}
                 </div>
-              )
+              )}
               {(block.matchPairs || []).map((pair, i) => (
                 <div key={pair.id} className="flex items-center gap-2">
                   <span className="w-5 h-5 rounded-full gradient-warm flex items-center justify-center text-[10px] font-bold text-primary-foreground shrink-0">{i + 1}</span>
