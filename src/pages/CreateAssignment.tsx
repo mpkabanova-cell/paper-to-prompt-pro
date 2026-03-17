@@ -574,7 +574,6 @@ export default function CreateAssignment() {
 
     try {
       const processedExercises: OcrExercise[] = [];
-      let firstAiTitle = '';
       let firstAiInstruction = '';
 
       if (ocrUseAiAnswers) setOcrAiProcessing(true);
@@ -586,7 +585,6 @@ export default function CreateAssignment() {
         if (ocrUseAiAnswers && text.trim()) {
           const ai = await aiSuggestGapsForText(text);
           if (ai?.text_with_gaps) text = ai.text_with_gaps;
-          if (!firstAiTitle && ai?.title) firstAiTitle = ai.title;
           if (!firstAiInstruction && ai?.instruction) firstAiInstruction = ai.instruction;
           if (ai?.instruction) instructionText = ai.instruction;
         }
@@ -620,7 +618,6 @@ export default function CreateAssignment() {
         setTitle(processedExercises.length > 1 ? `Упражнения ${first.number}–${last.number}` : `Упражнение ${first.number}`);
       }
       if (!instruction.trim() && firstAiInstruction) setInstruction(firstAiInstruction);
-      if (!title.trim() && firstAiTitle) setTitle(firstAiTitle);
 
       clearOcrState();
       toast({ title: `Создано ${processedExercises.length} отдельных заданий ✅` });
