@@ -176,7 +176,7 @@ export default function AssignmentsPage() {
         ) : (
           <div className="space-y-3">
             {assignments.map(a => (
-              <Card key={a.id} className="shadow-card border-0">
+              <Card key={a.id} className="shadow-card border-0 cursor-pointer hover:shadow-lg transition-shadow" onClick={() => navigate(`/edit/${a.id}`)}>
                 <CardContent className="pt-5 pb-4">
                   <div className="flex items-center justify-between">
                     <div className="flex-1 min-w-0">
