@@ -529,7 +529,7 @@ export default function CreateAssignment() {
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setOcrResult(data as OcrResult);
-      toast({ title: `Распознано ${data?.exercises?.length || 0} упражнений 📝` });
+      toast({ title: `${ru.exercise(data?.exercises?.length || 0)} распознано 📝` });
     } catch (err: any) {
       toast({ title: 'Ошибка OCR', description: err.message, variant: 'destructive' });
     }
