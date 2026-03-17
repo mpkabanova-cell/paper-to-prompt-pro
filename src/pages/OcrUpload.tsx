@@ -3,9 +3,10 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Camera, Upload, Loader2, FileText, Check, Sparkles } from 'lucide-react';
+import { ArrowLeft, Camera, Upload, Loader2, FileText, Sparkles } from 'lucide-react';
 
 interface Exercise {
   number: string;
@@ -30,18 +31,16 @@ export default function OcrUpload() {
   const [mimeType, setMimeType] = useState<string>('image/jpeg');
   const [processing, setProcessing] = useState(false);
   const [result, setResult] = useState<OcrResult | null>(null);
-  const [selectedExercise, setSelectedExercise] = useState<number | null>(null);
-  const [aiLoading, setAiLoading] = useState(false);
+  const [useAiAnswers, setUseAiAnswers] = useState(true);
+  const [aiProcessing, setAiProcessing] = useState(false);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     if (!file.type.startsWith('image/')) {
       toast({ title: 'Загрузите изображение', description: 'JPG, PNG или WEBP', variant: 'destructive' });
       return;
     }
-
     setMimeType(file.type);
     const reader = new FileReader();
     reader.onload = (ev) => {
@@ -49,7 +48,6 @@ export default function OcrUpload() {
       setImagePreview(dataUrl);
       setImageBase64(dataUrl.split(',')[1]);
       setResult(null);
-      setSelectedExercise(null);
     };
     reader.readAsDataURL(file);
   };
@@ -61,10 +59,8 @@ export default function OcrUpload() {
       const { data, error } = await supabase.functions.invoke('ocr-textbook', {
         body: { image_base64: imageBase64, mime_type: mimeType },
       });
-
       if (error) throw error;
       if (data.error) throw new Error(data.error);
-
       setResult(data as OcrResult);
       toast({ title: `Распознано ${data.exercises?.length || 0} упражнений! 📖` });
     } catch (err: any) {
@@ -73,14 +69,9 @@ export default function OcrUpload() {
     setProcessing(false);
   };
 
-  // Check if text contains blanks/underscores that indicate gaps
   const detectGapsInText = (text: string): string => {
-    // Replace common blank patterns: ___, _______, (___), [___], ... with {{}} syntax
-    // Also detect numbered blanks like "1. ___" 
     let processed = text;
-    // Pattern: underscores (3+) possibly with surrounding parens/brackets
     processed = processed.replace(/[\(\[]*_{3,}[\)\]]*/g, '{{___}}');
-    // Pattern: dots used as blanks (3+)
     processed = processed.replace(/\.{4,}/g, '{{...}}');
     return processed;
   };
@@ -89,61 +80,72 @@ export default function OcrUpload() {
     return /\{\{.+?\}\}/.test(text) || /_{3,}/.test(text) || /\.{4,}/.test(text);
   };
 
-  const handleUseExercise = (exercise: Exercise) => {
-    const text = exercise.text;
-    const instruction = exercise.instruction || '';
-    const title = `Упражнение ${exercise.number}`;
-    
-    if (hasGaps(text)) {
-      const processedText = detectGapsInText(text);
-      navigate(`/create?title=${encodeURIComponent(title)}&instruction=${encodeURIComponent(instruction)}&text=${encodeURIComponent(processedText)}`);
-    } else {
-      navigate(`/create?title=${encodeURIComponent(title)}&instruction=${encodeURIComponent(instruction)}&text=${encodeURIComponent(text)}&suggest=1`);
+  // Call AI to suggest gaps for a single text
+  const aiSuggestGaps = async (text: string): Promise<{ text_with_gaps: string; title?: string; instruction?: string } | null> => {
+    try {
+      const { data, error } = await supabase.functions.invoke('suggest-gaps', { body: { text } });
+      if (error) throw error;
+      if (data.error) throw new Error(data.error);
+      return data;
+    } catch {
+      return null;
     }
   };
 
-  // Send ALL exercises as separate blocks to the constructor
-  const handleUseAllExercises = () => {
+  // Option 1: All text as ONE assignment
+  const handleOneAssignment = async () => {
+    if (!result) return;
+    const fullText = result.full_text;
+
+    if (useAiAnswers) {
+      setAiProcessing(true);
+      const aiResult = await aiSuggestGaps(fullText);
+      setAiProcessing(false);
+      if (aiResult) {
+        const text = aiResult.text_with_gaps || fullText;
+        const title = aiResult.title || 'Задание из фото';
+        const instruction = aiResult.instruction || '';
+        navigate(`/create?title=${encodeURIComponent(title)}&instruction=${encodeURIComponent(instruction)}&text=${encodeURIComponent(text)}`);
+        return;
+      }
+    }
+
+    // No AI or AI failed — send raw text
+    const processedText = hasGaps(fullText) ? detectGapsInText(fullText) : fullText;
+    navigate(`/create?text=${encodeURIComponent(processedText)}`);
+  };
+
+  // Option 2: Each exercise as a separate assignment block
+  const handleSeparateBlocks = async () => {
     if (!result || result.exercises.length === 0) return;
-    const exercises = result.exercises.map(ex => ({
+
+    let exercises = result.exercises.map(ex => ({
       number: ex.number,
       instruction: ex.instruction || '',
       text: hasGaps(ex.text) ? detectGapsInText(ex.text) : ex.text,
     }));
+
+    if (useAiAnswers) {
+      setAiProcessing(true);
+      // Process each exercise through AI
+      const processed = await Promise.all(
+        exercises.map(async (ex) => {
+          const aiResult = await aiSuggestGaps(ex.text);
+          if (aiResult?.text_with_gaps) {
+            return { ...ex, text: aiResult.text_with_gaps, instruction: aiResult.instruction || ex.instruction };
+          }
+          return ex;
+        })
+      );
+      exercises = processed;
+      setAiProcessing(false);
+    }
+
     sessionStorage.setItem('ocr_exercises', JSON.stringify(exercises));
-    const title = result.exercises.length > 1 ? `Упражнения ${result.exercises[0].number}-${result.exercises[result.exercises.length - 1].number}` : `Упражнение ${result.exercises[0].number}`;
+    const title = exercises.length > 1
+      ? `Упражнения ${exercises[0].number}–${exercises[exercises.length - 1].number}`
+      : `Упражнение ${exercises[0].number}`;
     navigate(`/create?title=${encodeURIComponent(title)}`);
-  };
-
-  const handleUseFullText = () => {
-    if (!result) return;
-    const text = result.full_text;
-    if (hasGaps(text)) {
-      const processedText = detectGapsInText(text);
-      navigate(`/create?text=${encodeURIComponent(processedText)}`);
-    } else {
-      navigate(`/create?text=${encodeURIComponent(text)}&suggest=1`);
-    }
-  };
-
-  // Send exercise text directly to AI for gap suggestions, then navigate
-  const handleAiSuggestForExercise = async (exercise: Exercise) => {
-    setAiLoading(true);
-    try {
-      const { data, error } = await supabase.functions.invoke('suggest-gaps', {
-        body: { text: exercise.text },
-      });
-      if (error) throw error;
-      if (data.error) throw new Error(data.error);
-
-      const title = data.title || `Упражнение ${exercise.number}`;
-      const instruction = data.instruction || exercise.instruction || '';
-      const text = data.text_with_gaps || exercise.text;
-      navigate(`/create?title=${encodeURIComponent(title)}&instruction=${encodeURIComponent(instruction)}&text=${encodeURIComponent(text)}`);
-    } catch (err: any) {
-      toast({ title: 'Ошибка ИИ', description: err.message, variant: 'destructive' });
-    }
-    setAiLoading(false);
   };
 
   return (
@@ -162,14 +164,7 @@ export default function OcrUpload() {
         {!imagePreview && (
           <Card className="shadow-card border-0">
             <CardContent className="py-12">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                className="hidden"
-                onChange={handleFileSelect}
-              />
+              <input ref={fileInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleFileSelect} />
               <div className="text-center">
                 <div className="w-20 h-20 rounded-2xl gradient-primary flex items-center justify-center mx-auto mb-6">
                   <Camera className="w-10 h-10 text-primary-foreground" />
@@ -185,7 +180,7 @@ export default function OcrUpload() {
           </Card>
         )}
 
-        {/* Image preview */}
+        {/* Image preview — before OCR */}
         {imagePreview && !result && (
           <div className="space-y-4">
             <Card className="shadow-card border-0 overflow-hidden">
@@ -206,7 +201,7 @@ export default function OcrUpload() {
           </div>
         )}
 
-        {/* OCR Results */}
+        {/* OCR Results — choice screen */}
         {result && (
           <div className="space-y-6">
             {imagePreview && (
@@ -223,98 +218,81 @@ export default function OcrUpload() {
               </span>
             </div>
 
-            {/* Exercises found */}
+            {/* Exercises preview */}
             {result.exercises.length > 0 && (
-              <div className="space-y-3">
-                <h3 className="font-display font-semibold text-foreground">Найденные упражнения ({result.exercises.length})</h3>
-                {result.exercises.map((ex, i) => {
-                  const textHasGaps = hasGaps(ex.text);
-                  return (
-                    <Card
-                      key={i}
-                      className={`shadow-card border-0 cursor-pointer transition-all ${selectedExercise === i ? 'ring-2 ring-primary' : 'hover:shadow-elevated'}`}
-                      onClick={() => setSelectedExercise(i)}
-                    >
-                      <CardContent className="pt-5 pb-4">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className="w-7 h-7 rounded-full gradient-primary flex items-center justify-center text-xs font-bold text-primary-foreground shrink-0">
-                                {ex.number}
-                              </span>
-                              {ex.instruction && (
-                                <span className="text-sm text-muted-foreground italic">{ex.instruction}</span>
-                              )}
-                              {textHasGaps && (
-                                <span className="text-xs px-2 py-0.5 rounded-full bg-success/10 text-success font-medium">Есть пропуски</span>
-                              )}
-                            </div>
-                            <p className="text-foreground text-sm mt-2 line-clamp-3">{ex.text}</p>
-                          </div>
-                          {selectedExercise === i && (
-                            <Check className="w-5 h-5 text-primary shrink-0" />
-                          )}
+              <div className="space-y-2">
+                <h3 className="font-display font-semibold text-foreground">
+                  Найдено {result.exercises.length} упражнени{result.exercises.length === 1 ? 'е' : result.exercises.length < 5 ? 'я' : 'й'}
+                </h3>
+                {result.exercises.map((ex, i) => (
+                  <Card key={i} className="shadow-card border-0">
+                    <CardContent className="py-3 px-4">
+                      <div className="flex items-start gap-2">
+                        <span className="w-6 h-6 rounded-full gradient-primary flex items-center justify-center text-[10px] font-bold text-primary-foreground shrink-0 mt-0.5">
+                          {ex.number}
+                        </span>
+                        <div className="flex-1 min-w-0">
+                          {ex.instruction && <p className="text-xs text-muted-foreground italic mb-0.5">{ex.instruction}</p>}
+                          <p className="text-foreground text-sm line-clamp-2">{ex.text}</p>
                         </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-
-                {selectedExercise !== null && (
-                  <div className="space-y-2">
-                    {hasGaps(result.exercises[selectedExercise].text) ? (
-                      <Button
-                        variant="hero"
-                        className="w-full"
-                        onClick={() => handleUseExercise(result.exercises[selectedExercise])}
-                      >
-                        Создать задание из упражнения {result.exercises[selectedExercise].number}
-                      </Button>
-                    ) : (
-                      <>
-                        <Button
-                          variant="hero"
-                          className="w-full"
-                          onClick={() => handleAiSuggestForExercise(result.exercises[selectedExercise])}
-                          disabled={aiLoading}
-                        >
-                          {aiLoading ? (
-                            <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> ИИ создаёт пропуски...</>
-                          ) : (
-                            <><Sparkles className="w-4 h-4 mr-2" /> ИИ предложит пропуски</>
-                          )}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          className="w-full"
-                          onClick={() => handleUseExercise(result.exercises[selectedExercise])}
-                        >
-                          Использовать как есть
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                )}
-
-                {/* Use ALL exercises as separate blocks */}
-                {result.exercises.length > 1 && (
-                  <Button variant="hero" className="w-full" onClick={handleUseAllExercises}>
-                    📋 Все {result.exercises.length} упражнений → отдельные блоки
-                  </Button>
-                )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
               </div>
             )}
 
-            {/* Full text */}
-            <Card className="shadow-card border-0">
-              <CardContent className="pt-5 pb-4">
-                <h3 className="font-display font-semibold text-foreground mb-2">Полный текст</h3>
-                <p className="text-sm text-foreground whitespace-pre-wrap max-h-[200px] overflow-y-auto">{result.full_text}</p>
-                <Button variant="outline" className="w-full mt-3" onClick={handleUseFullText}>
-                  Использовать весь текст
+            {/* Full text fallback if no exercises */}
+            {result.exercises.length === 0 && (
+              <Card className="shadow-card border-0">
+                <CardContent className="pt-5 pb-4">
+                  <h3 className="font-display font-semibold text-foreground mb-2">Распознанный текст</h3>
+                  <p className="text-sm text-foreground whitespace-pre-wrap max-h-[200px] overflow-y-auto">{result.full_text}</p>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* AI checkbox */}
+            <label className="flex items-center gap-3 p-4 rounded-xl border border-border bg-card cursor-pointer hover:bg-accent/30 transition-colors">
+              <Checkbox checked={useAiAnswers} onCheckedChange={(v) => setUseAiAnswers(v === true)} />
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-primary" />
+                  <span className="font-display font-semibold text-foreground text-sm">Добавить правильные ответы с помощью ИИ</span>
+                </div>
+                <p className="text-xs text-muted-foreground mt-0.5">ИИ определит пропуски и заполнит верные ответы автоматически</p>
+              </div>
+            </label>
+
+            {/* AI processing overlay */}
+            {aiProcessing && (
+              <div className="flex items-center justify-center gap-3 p-6 rounded-xl bg-primary/5 border border-primary/20">
+                <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                <span className="font-display font-semibold text-foreground">ИИ создаёт пропуски и ответы...</span>
+              </div>
+            )}
+
+            {/* Action buttons */}
+            {!aiProcessing && (
+              <div className="space-y-3">
+                {/* Separate blocks — primary if multiple exercises */}
+                {result.exercises.length > 1 && (
+                  <Button variant="hero" className="w-full" size="lg" onClick={handleSeparateBlocks}>
+                    📋 {result.exercises.length} отдельных заданий
+                  </Button>
+                )}
+
+                {/* One assignment */}
+                <Button
+                  variant={result.exercises.length > 1 ? 'outline' : 'hero'}
+                  className="w-full"
+                  size="lg"
+                  onClick={handleOneAssignment}
+                >
+                  Одно задание из всего текста
                 </Button>
-              </CardContent>
-            </Card>
+              </div>
+            )}
 
             <Button variant="ghost" className="w-full" onClick={() => { setImagePreview(null); setImageBase64(null); setResult(null); }}>
               Загрузить другое фото
