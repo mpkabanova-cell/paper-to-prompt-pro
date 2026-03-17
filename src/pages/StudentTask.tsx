@@ -391,7 +391,7 @@ export default function StudentTask() {
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-6 max-w-3xl">
+      <main className="container mx-auto px-4 py-4 sm:py-6 max-w-3xl">
         {score && (
           <Card className={`shadow-card border-0 mb-6 ${score.score === score.max ? 'bg-success/5 ring-2 ring-success' : 'bg-warning/5'}`}>
             <CardContent className="pt-5 pb-4 text-center">

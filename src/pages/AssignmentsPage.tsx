@@ -143,22 +143,22 @@ export default function AssignmentsPage() {
   const statusVariant = (s: string) => s === 'published' ? 'default' as const : 'secondary' as const;
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card">
+    <div className="min-h-screen bg-background safe-bottom">
+      <header className="border-b border-border/50 bg-card/80 backdrop-blur-xl sticky top-0 z-20">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
               <ArrowLeft className="w-4 h-4" />
             </Button>
-            <h1 className="text-xl font-display font-bold text-foreground">Мои задания</h1>
+            <h1 className="text-lg sm:text-xl font-display font-extrabold text-foreground">Мои задания</h1>
           </div>
           <Button variant="hero" size="sm" onClick={() => navigate('/create')}>
-            <Plus className="w-4 h-4 mr-1" /> Создать
+            <Plus className="w-4 h-4 mr-1" /> <span className="hidden sm:inline">Создать</span>
           </Button>
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-8 max-w-3xl">
+      <main className="container mx-auto px-4 py-6 sm:py-8 max-w-3xl">
         {loading ? (
           <div className="flex justify-center py-12">
             <div className="w-8 h-8 rounded-xl gradient-primary animate-bounce" />

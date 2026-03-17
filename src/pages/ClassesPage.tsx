@@ -80,17 +80,17 @@ export default function ClassesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card">
+    <div className="min-h-screen bg-background safe-bottom">
+      <header className="border-b border-border/50 bg-card/80 backdrop-blur-xl sticky top-0 z-20">
         <div className="container mx-auto px-4 py-3 flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
             <ArrowLeft className="w-4 h-4" />
           </Button>
-          <h1 className="text-xl font-display font-bold text-foreground">Мои классы</h1>
+          <h1 className="text-lg sm:text-xl font-display font-extrabold text-foreground">Мои классы</h1>
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-8 max-w-3xl">
+      <main className="container mx-auto px-4 py-6 sm:py-8 max-w-3xl">
         <div className="flex justify-between items-center mb-6">
           <p className="text-muted-foreground">Управляйте классами и учениками</p>
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

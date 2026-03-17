@@ -677,7 +677,7 @@ export default function CreateAssignment() {
             </div>
 
             {/* Sources: photo + audio */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               <Card className={`shadow-card border-0 ${ocrImagePreview ? 'ring-2 ring-primary' : ''}`}>
                 <CardContent className="pt-4 pb-3">
                   <input ref={photoInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhotoSelect} />
