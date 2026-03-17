@@ -34,6 +34,8 @@ interface GapData { id: string; word: string; accepted: string[]; hint: string; 
 interface McOption { id: string; text: string; isCorrect: boolean; }
 interface McQuestion { id: string; question: string; options: McOption[]; }
 interface MatchPair { id: string; left: string; right: string; }
+interface OcrExercise { number: string; instruction?: string; text: string; }
+interface OcrResult { full_text: string; exercises: OcrExercise[]; confidence: number; }
 
 type MechanicType = 'fill_gaps' | 'listening' | 'multiple_choice' | 'matching' | 'word_order';
 
