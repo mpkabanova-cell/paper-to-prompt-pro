@@ -500,10 +500,13 @@ export default function CreateAssignment() {
     const regex = /\{\{(.+?)\}\}/g;
     const newGaps: GapData[] = [];
     let match;
+    let idx = 0;
     while ((match = regex.exec(block.textBody)) !== null) {
       const word = match[1].trim();
-      const existing = (block.gaps || []).find(g => g.word === word);
-      newGaps.push(existing || { id: crypto.randomUUID(), word, accepted: [], hint: '' });
+      // Match by word first, then by index position to preserve AI-generated data
+      const existing = (block.gaps || []).find(g => g.word === word) || (block.gaps || [])[idx];
+      newGaps.push(existing ? { ...existing, word } : { id: crypto.randomUUID(), word, accepted: [], hint: '' });
+      idx++;
     }
     return newGaps;
   };
