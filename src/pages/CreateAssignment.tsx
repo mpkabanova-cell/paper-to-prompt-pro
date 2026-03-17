@@ -1223,7 +1223,7 @@ export default function CreateAssignment() {
                       {!ocrAiProcessing && (
                         <div className="grid gap-2 sm:grid-cols-2">
                           <Button variant="hero" size="sm" onClick={applyOcrAsSeparateAssignments}>
-                            📋 {(ocrResult.exercises?.length || 1)} отдельных заданий
+                            📋 {ru.assignment(ocrResult.exercises?.length || 1)} отдельно
                           </Button>
                           <Button variant="outline" size="sm" onClick={applyOcrAsOneAssignment}>
                             Одно задание из всего текста
