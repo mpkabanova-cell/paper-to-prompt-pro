@@ -4,7 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BookOpen, GraduationCap, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -49,92 +49,98 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md animate-fade-in">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 mb-4">
-            <div className="w-12 h-12 rounded-2xl gradient-primary flex items-center justify-center">
-              <Sparkles className="w-6 h-6 text-primary-foreground" />
+    <div className="min-h-screen flex items-center justify-center bg-background p-4 safe-bottom">
+      {/* Decorative background blobs */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute -top-32 -right-32 w-64 h-64 rounded-full bg-primary/5 blur-3xl" />
+        <div className="absolute -bottom-32 -left-32 w-64 h-64 rounded-full bg-accent/5 blur-3xl" />
+      </div>
+
+      <div className="w-full max-w-md animate-fade-in relative z-10">
+        <div className="text-center mb-6 sm:mb-8">
+          <div className="inline-flex items-center gap-2 mb-3 sm:mb-4">
+            <div className="w-14 h-14 rounded-2xl gradient-hero flex items-center justify-center shadow-elevated">
+              <Sparkles className="w-7 h-7 text-primary-foreground" />
             </div>
           </div>
-          <h1 className="text-3xl font-display font-bold text-foreground">EngTask</h1>
-          <p className="text-muted-foreground mt-1">Конструктор интерактивных заданий</p>
+          <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-foreground tracking-tight">EngTask</h1>
+          <p className="text-muted-foreground mt-1.5 text-sm">Конструктор интерактивных заданий</p>
         </div>
 
         <Card className="shadow-elevated border-0">
-          <CardHeader className="pb-4">
+          <CardContent className="pt-6 pb-6 px-5 sm:px-6">
             <Tabs value={tab} onValueChange={(v) => setTab(v as 'login' | 'register')}>
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="login">Вход</TabsTrigger>
-                <TabsTrigger value="register">Регистрация</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-2 mb-6">
+                <TabsTrigger value="login" className="font-display font-bold">Вход</TabsTrigger>
+                <TabsTrigger value="register" className="font-display font-bold">Регистрация</TabsTrigger>
               </TabsList>
 
-              <TabsContent value="login" className="mt-6">
+              <TabsContent value="login" className="mt-0">
                 <form onSubmit={handleLogin} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="login-email">Email</Label>
-                    <Input id="login-email" type="email" placeholder="teacher@school.ru" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                    <Label htmlFor="login-email" className="font-display font-semibold text-sm">Email</Label>
+                    <Input id="login-email" type="email" placeholder="teacher@school.ru" value={email} onChange={(e) => setEmail(e.target.value)} required className="h-11" />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="login-password">Пароль</Label>
-                    <Input id="login-password" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                    <Label htmlFor="login-password" className="font-display font-semibold text-sm">Пароль</Label>
+                    <Input id="login-password" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required className="h-11" />
                   </div>
-                  <Button type="submit" variant="hero" size="lg" className="w-full" disabled={isLoading}>
+                  <Button type="submit" variant="hero" size="lg" className="w-full h-12" disabled={isLoading}>
                     {isLoading ? 'Вход...' : 'Войти'}
                   </Button>
                 </form>
               </TabsContent>
 
-              <TabsContent value="register" className="mt-6">
+              <TabsContent value="register" className="mt-0">
                 <form onSubmit={handleRegister} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="reg-name">Имя</Label>
-                    <Input id="reg-name" placeholder="Иванова Мария" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+                    <Label htmlFor="reg-name" className="font-display font-semibold text-sm">Имя</Label>
+                    <Input id="reg-name" placeholder="Иванова Мария" value={fullName} onChange={(e) => setFullName(e.target.value)} required className="h-11" />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="reg-email">Email</Label>
-                    <Input id="reg-email" type="email" placeholder="teacher@school.ru" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                    <Label htmlFor="reg-email" className="font-display font-semibold text-sm">Email</Label>
+                    <Input id="reg-email" type="email" placeholder="teacher@school.ru" value={email} onChange={(e) => setEmail(e.target.value)} required className="h-11" />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="reg-password">Пароль</Label>
-                    <Input id="reg-password" type="password" placeholder="Минимум 6 символов" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+                    <Label htmlFor="reg-password" className="font-display font-semibold text-sm">Пароль</Label>
+                    <Input id="reg-password" type="password" placeholder="Минимум 6 символов" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} className="h-11" />
                   </div>
                   <div className="space-y-2">
-                    <Label>Я —</Label>
+                    <Label className="font-display font-semibold text-sm">Я —</Label>
                     <div className="grid grid-cols-2 gap-3">
                       <button
                         type="button"
                         onClick={() => setSelectedRole('teacher')}
-                        className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all ${
+                        className={`flex flex-col items-center gap-2 p-4 rounded-2xl border-2 transition-all duration-200 ${
                           selectedRole === 'teacher'
-                            ? 'border-primary bg-primary/5 shadow-sm'
+                            ? 'border-primary bg-primary/5 shadow-card'
                             : 'border-border hover:border-primary/30'
                         }`}
                       >
                         <BookOpen className={`w-6 h-6 ${selectedRole === 'teacher' ? 'text-primary' : 'text-muted-foreground'}`} />
-                        <span className={`text-sm font-medium ${selectedRole === 'teacher' ? 'text-primary' : 'text-muted-foreground'}`}>Учитель</span>
+                        <span className={`text-sm font-display font-bold ${selectedRole === 'teacher' ? 'text-primary' : 'text-muted-foreground'}`}>Учитель</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setSelectedRole('student')}
-                        className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all ${
+                        className={`flex flex-col items-center gap-2 p-4 rounded-2xl border-2 transition-all duration-200 ${
                           selectedRole === 'student'
-                            ? 'border-primary bg-primary/5 shadow-sm'
+                            ? 'border-primary bg-primary/5 shadow-card'
                             : 'border-border hover:border-primary/30'
                         }`}
                       >
                         <GraduationCap className={`w-6 h-6 ${selectedRole === 'student' ? 'text-primary' : 'text-muted-foreground'}`} />
-                        <span className={`text-sm font-medium ${selectedRole === 'student' ? 'text-primary' : 'text-muted-foreground'}`}>Ученик</span>
+                        <span className={`text-sm font-display font-bold ${selectedRole === 'student' ? 'text-primary' : 'text-muted-foreground'}`}>Ученик</span>
                       </button>
                     </div>
                   </div>
-                  <Button type="submit" variant="hero" size="lg" className="w-full" disabled={isLoading}>
+                  <Button type="submit" variant="hero" size="lg" className="w-full h-12" disabled={isLoading}>
                     {isLoading ? 'Регистрация...' : 'Зарегистрироваться'}
                   </Button>
                 </form>
               </TabsContent>
             </Tabs>
-          </CardHeader>
+          </CardContent>
         </Card>
       </div>
     </div>
