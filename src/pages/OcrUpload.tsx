@@ -110,8 +110,11 @@ export default function OcrUpload() {
       }
     }
 
-    // No AI or AI failed — send raw text
-    const processedText = hasGaps(fullText) ? detectGapsInText(fullText) : fullText;
+    // No AI — auto-wrap bare ___ into {{___}}
+    let processedText = fullText;
+    if (!/\{\{.+?\}\}/.test(processedText) && /_{3,}/.test(processedText)) {
+      processedText = processedText.replace(/_{3,}/g, '{{___}}');
+    }
     navigate(`/create?text=${encodeURIComponent(processedText)}`);
   };
 
