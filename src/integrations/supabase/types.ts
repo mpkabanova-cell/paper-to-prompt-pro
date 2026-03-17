@@ -14,12 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      assignment_folders: {
+        Row: {
+          created_at: string
+          id: string
+          parent_id: string | null
+          teacher_id: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          parent_id?: string | null
+          teacher_id: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          parent_id?: string | null
+          teacher_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assignment_folders_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "assignment_folders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       assignments: {
         Row: {
           audio_url: string | null
           created_at: string
           description: string | null
           difficulty_level: number | null
+          folder_id: string | null
           grade_range: string | null
           grammar_topic: string | null
           id: string
@@ -38,6 +71,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           difficulty_level?: number | null
+          folder_id?: string | null
           grade_range?: string | null
           grammar_topic?: string | null
           id?: string
@@ -56,6 +90,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           difficulty_level?: number | null
+          folder_id?: string | null
           grade_range?: string | null
           grammar_topic?: string | null
           id?: string
@@ -69,7 +104,15 @@ export type Database = {
           updated_at?: string
           word_bank_json?: Json | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "assignments_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "assignment_folders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       audio_files: {
         Row: {
