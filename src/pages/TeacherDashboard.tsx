@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
 import {
   FileText, Users, Plus, CheckCircle2, LogOut, BookOpen,
-  FolderOpen, BarChart3, Sparkles
+  FolderOpen, BarChart3, Sparkles, UserCheck
 } from 'lucide-react';
 
 export default function TeacherDashboard() {

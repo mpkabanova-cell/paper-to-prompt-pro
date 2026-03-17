@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import AuthPage from "./pages/AuthPage";
 import TeacherDashboard from "./pages/TeacherDashboard";
 import StudentDashboard from "./pages/StudentDashboard";
+import AdminDashboard from "./pages/AdminDashboard";
 import ClassesPage from "./pages/ClassesPage";
 import CreateAssignment from "./pages/CreateAssignment";
 import AssignmentsPage from "./pages/AssignmentsPage";
@@ -14,6 +15,8 @@ import ResultsPage from "./pages/ResultsPage";
 import AnalyticsPage from "./pages/AnalyticsPage";
 import StudentTask from "./pages/StudentTask";
 import JoinClass from "./pages/JoinClass";
+import JoinTeacher from "./pages/JoinTeacher";
+import StudentsPage from "./pages/StudentsPage";
 import OcrUpload from "./pages/OcrUpload";
 import NotFound from "./pages/NotFound";
 
@@ -34,7 +37,18 @@ function AppRoutes() {
     return (
       <Routes>
         <Route path="/auth" element={<AuthPage />} />
+        <Route path="/join-teacher/:inviteCode" element={<JoinTeacher />} />
         <Route path="*" element={<Navigate to="/auth" replace />} />
+      </Routes>
+    );
+  }
+
+  if (role === 'admin') {
+    return (
+      <Routes>
+        <Route path="/" element={<AdminDashboard />} />
+        <Route path="/auth" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     );
   }
@@ -44,6 +58,7 @@ function AppRoutes() {
       <Routes>
         <Route path="/" element={<StudentDashboard />} />
         <Route path="/join" element={<JoinClass />} />
+        <Route path="/join-teacher/:inviteCode" element={<JoinTeacher />} />
         <Route path="/task/:publicationId" element={<StudentTask />} />
         <Route path="/auth" element={<Navigate to="/" replace />} />
         <Route path="*" element={<NotFound />} />
@@ -55,6 +70,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<TeacherDashboard />} />
       <Route path="/classes" element={<ClassesPage />} />
+      <Route path="/students" element={<StudentsPage />} />
       <Route path="/create" element={<CreateAssignment />} />
       <Route path="/edit/:assignmentId" element={<CreateAssignment />} />
       <Route path="/assignments" element={<AssignmentsPage />} />
