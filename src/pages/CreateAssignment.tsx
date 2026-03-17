@@ -1182,10 +1182,7 @@ export default function CreateAssignment() {
                 <Button variant="outline" size="sm" onClick={() => handleAiSuggest(block.id)} disabled={aiLoading || !block.textBody?.trim()}>
                   {aiLoading ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Sparkles className="w-3 h-3 mr-1" />} ИИ-пропуски
                 </Button>
-                <label className="cursor-pointer">
-                  <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhotoSelect(block.id)} />
-                  <Button variant="outline" size="sm" asChild><span><Camera className="w-3 h-3 mr-1" /> Из файла</span></Button>
-                </label>
+                <FileUploadButton onFileSelect={handlePhotoSelect(block.id)} blockId={block.id} />
               </div>
 
               {ocrImagePreview && ocrTargetBlockId === block.id && (
