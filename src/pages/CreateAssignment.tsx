@@ -17,6 +17,8 @@ import {
   Bold, Italic, Underline, List, ListOrdered,
   Globe, MessageSquare
 } from 'lucide-react';
+import { ru } from '@/lib/pluralize';
+import { FileUploadButton } from '@/components/FileUploadButton';
 import {
   DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors,
   DragEndEvent
