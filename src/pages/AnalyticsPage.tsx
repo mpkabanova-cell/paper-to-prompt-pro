@@ -460,10 +460,14 @@ export default function AnalyticsPage() {
                   <h3 className="text-base font-display font-bold text-foreground">Рейтинг учеников</h3>
                 </div>
                 <div className="space-y-2">
-                  {students.map((s, i) => (
+                  {students.map((s, i) => {
+                    const isExpanded = expandedStudent === s.studentId;
+                    const details = studentAttempts[s.studentId];
+                    const isLoading = loadingStudent === s.studentId;
+                    return (
                     <Card key={s.studentId} className="shadow-card border-0">
                       <CardContent className="pt-3 pb-3">
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 cursor-pointer" onClick={() => loadStudentAnswers(s.studentId)}>
                           <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 ${
                             i === 0 ? 'gradient-warm text-primary-foreground' : i === 1 ? 'bg-muted-foreground/20 text-foreground' : i === 2 ? 'bg-secondary/20 text-secondary' : 'bg-muted text-muted-foreground'
                           }`}>
@@ -476,8 +480,59 @@ export default function AnalyticsPage() {
                           <div className={`px-2.5 py-1 rounded-lg ${getScoreBg(s.avgScore)}`}>
                             <span className={`text-sm font-display font-bold ${getScoreColor(s.avgScore)}`}>{s.avgScore}%</span>
                           </div>
+                          <Button variant="ghost" size="icon" className="w-7 h-7 shrink-0" onClick={(e) => { e.stopPropagation(); loadStudentAnswers(s.studentId); }}>
+                            {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          </Button>
                         </div>
+
+                        {/* Expanded: student attempts with answers */}
+                        {isExpanded && details && (
+                          <div className="mt-3 border-t border-border pt-3 space-y-3">
+                            {details.length === 0 && <p className="text-xs text-muted-foreground">Нет ответов</p>}
+                            {details.map(att => {
+                              const pct = att.maxScore ? Math.round(((att.score || 0) / att.maxScore) * 100) : 0;
+                              return (
+                                <div key={att.attemptId} className="space-y-2">
+                                  <div className="flex items-center justify-between">
+                                    <div>
+                                      <p className="text-xs font-display font-bold text-foreground">{att.assignmentTitle}</p>
+                                      <p className="text-[10px] text-muted-foreground">
+                                        Попытка {att.attemptNumber} • {att.submittedAt ? new Date(att.submittedAt).toLocaleString('ru') : ''}
+                                      </p>
+                                    </div>
+                                    <Badge variant={pct >= 80 ? 'default' : pct >= 50 ? 'secondary' : 'destructive'} className="text-[10px]">
+                                      {att.score}/{att.maxScore} ({pct}%)
+                                    </Badge>
+                                  </div>
+                                  <div className="space-y-1">
+                                    {att.answers.map((ans, ai) => (
+                                      <div key={ans.gap_id} className={`flex items-start gap-1.5 px-2 py-1 rounded-lg text-xs ${ans.is_correct ? 'bg-success/5' : 'bg-destructive/5'}`}>
+                                        <span className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${ans.is_correct ? 'bg-success text-primary-foreground' : 'bg-destructive text-primary-foreground'}`}>
+                                          {ans.is_correct ? <CheckCircle2 className="w-2.5 h-2.5" /> : <XCircle className="w-2.5 h-2.5" />}
+                                        </span>
+                                        <div className="flex-1 min-w-0">
+                                          <div className="flex items-center gap-1.5">
+                                            <span className="text-muted-foreground">#{ai + 1}</span>
+                                            <span className={`font-semibold ${ans.is_correct ? 'text-success' : 'text-destructive'}`}>
+                                              {ans.student_answer || '(пусто)'}
+                                            </span>
+                                            {!ans.is_correct && (
+                                              <span className="text-success font-medium">→ {ans.gap_correct}</span>
+                                            )}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
                       </CardContent>
+                    </Card>
+                    );
+                  })}
                     </Card>
                   ))}
                 </div>
