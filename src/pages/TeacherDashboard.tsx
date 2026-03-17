@@ -172,7 +172,7 @@ export default function TeacherDashboard() {
                 <Card key={a.id}
                   className="shadow-card border-0 cursor-pointer hover:shadow-elevated transition-all duration-200 active:scale-[0.99]"
                   style={{ animationDelay: `${i * 80}ms` }}
-                  onClick={() => navigate('/assignments')}>
+                  onClick={() => navigate(`/edit/${a.id}`)}>
                   <CardContent className="pt-3.5 sm:pt-4 pb-3">
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0 flex-1">
