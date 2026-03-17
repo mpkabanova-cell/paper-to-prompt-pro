@@ -1019,43 +1019,8 @@ export default function CreateAssignment() {
                   </div>
 
                   {block.gaps!.map((g, i) => (
-                    <div key={g.id} className="flex items-start gap-2 p-2 bg-muted/30 rounded-lg">
-                      <span className="w-6 h-6 rounded-full gradient-primary flex items-center justify-center text-[10px] font-bold text-primary-foreground shrink-0 mt-0.5">{i + 1}</span>
-                      <div className="flex-1 space-y-1">
-                        <span className="font-bold text-foreground text-xs">{g.word}</span>
-                        <Input placeholder="Альтернативы (через запятую)" value={g.accepted.join(', ')}
-                          onChange={e => {
-                            const upd = (block.gaps || []).map(gap => gap.id === g.id ? { ...gap, accepted: e.target.value.split(',').map(s => s.trim()).filter(Boolean) } : gap);
-                            updateMechanicBlock(block.id, { gaps: upd });
-                          }} className="text-xs h-7" />
-                        <Input placeholder="Подсказка" value={g.hint}
-                          onChange={e => {
-                            const upd = (block.gaps || []).map(gap => gap.id === g.id ? { ...gap, hint: e.target.value } : gap);
-                            updateMechanicBlock(block.id, { gaps: upd });
-                          }} className="text-xs h-7" />
-                        {/* Per-gap mode override */}
-                        <div className="flex items-center gap-2">
-                          <Select value={g.gapMode || 'global'} onValueChange={(v: string) => {
-                            const upd = (block.gaps || []).map(gap => gap.id === g.id ? { ...gap, gapMode: v === 'global' ? undefined : v as 'input' | 'dropdown' } : gap);
-                            updateMechanicBlock(block.id, { gaps: upd });
-                          }}>
-                            <SelectTrigger className="h-7 text-xs w-36"><SelectValue placeholder="Как у всех" /></SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="global">Как у всех</SelectItem>
-                              <SelectItem value="input">Ввод текста</SelectItem>
-                              <SelectItem value="dropdown">Выпадающий список</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          {(g.gapMode === 'dropdown') && (
-                            <Input placeholder="Свои варианты (через запятую)" value={(g.dropdownOptions || []).join(', ')}
-                              onChange={e => {
-                                const upd = (block.gaps || []).map(gap => gap.id === g.id ? { ...gap, dropdownOptions: e.target.value.split(',').map(s => s.trim()).filter(Boolean) } : gap);
-                                updateMechanicBlock(block.id, { gaps: upd });
-                              }} className="text-xs h-7 flex-1" />
-                          )}
-                        </div>
-                      </div>
-                    </div>
+                    <GapEditor key={g.id} gap={g} index={i} block={block}
+                      onUpdate={(updatedGaps) => updateMechanicBlock(block.id, { gaps: updatedGaps })} />
                   ))}
                 </div>
               )}
