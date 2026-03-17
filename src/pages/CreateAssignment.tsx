@@ -631,7 +631,10 @@ export default function CreateAssignment() {
 
     if (gapInserts.length > 0) await supabase.from('gaps').insert(gapInserts);
     toast({ title: isEdit ? 'Задание обновлено! ✨' : 'Задание создано! ✨' });
-    navigate('/assignments');
+    // Stay on edit page — update URL if new assignment
+    if (!isEdit) {
+      navigate(`/edit/${assignmentId}`, { replace: true });
+    }
     setSaving(false);
   };
 
