@@ -22,13 +22,22 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 
 interface GapInfo {
+  id: string; gap_order: number; correct_answer: string;
+  accepted_answers: string[] | null; hint_text: string | null;
+  placeholder_text: string | null; check_mode: string | null;
+}
+
+interface BlockDef {
+  type: 'text' | 'mechanic';
   id: string;
-  gap_order: number;
-  correct_answer: string;
-  accepted_answers: string[] | null;
-  hint_text: string | null;
-  placeholder_text: string | null;
-  check_mode: string | null;
+  content?: string;
+  mechanic?: string;
+  textBody?: string;
+  audioUrl?: string;
+  mcQuestions?: any[];
+  matchPairs?: any[];
+  wordOrderSentences?: any[];
+  gaps?: any[];
 }
 
 function SortableWord({ id, word }: { id: string; word: string }) {
@@ -49,6 +58,7 @@ export default function StudentTask() {
   const navigate = useNavigate();
 
   const [assignment, setAssignment] = useState<any>(null);
+  const [blocks, setBlocks] = useState<BlockDef[]>([]);
   const [gaps, setGaps] = useState<GapInfo[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [results, setResults] = useState<Record<string, boolean> | null>(null);
@@ -60,23 +70,16 @@ export default function StudentTask() {
   const [mcAnswers, setMcAnswers] = useState<Record<number, string>>({});
   const [matchAnswers, setMatchAnswers] = useState<Record<string, string>>({});
   const [wordOrderState, setWordOrderState] = useState<Record<string, string[]>>({});
-  const [shuffledMatchRight, setShuffledMatchRight] = useState<string[]>([]);
+  const [shuffledMatchRight, setShuffledMatchRight] = useState<Record<string, string[]>>({});
   const [shuffledWords, setShuffledWords] = useState<Record<string, string[]>>({});
 
-  const audioRef = useRef<HTMLAudioElement>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [playsCount, setPlaysCount] = useState(0);
+  const audioRefs = useRef<Record<string, HTMLAudioElement | null>>({});
+  const [playingAudio, setPlayingAudio] = useState<string | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
-
-  const taskType = assignment?.task_type || 'fill_gaps';
-  const isListening = taskType === 'listening' && assignment?.audio_url;
-  const settings = assignment?.settings_json as any;
 
   useEffect(() => {
     if (!user || !publicationId) return;
@@ -87,21 +90,50 @@ export default function StudentTask() {
       const a = pub.assignments as any;
       setAssignment(a);
 
+      const settings = a.settings_json as any;
       const { data: gapsData } = await supabase
         .from('gaps').select('*').eq('assignment_id', a.id).order('gap_order');
+      if (gapsData) setGaps(gapsData as GapInfo[]);
 
-      if (gapsData) {
-        setGaps(gapsData as GapInfo[]);
-        if (a.task_type === 'matching') {
-          setShuffledMatchRight([...gapsData.map(g => g.correct_answer)].sort(() => Math.random() - 0.5));
+      // Multi-block format
+      if (settings?.blocks && Array.isArray(settings.blocks)) {
+        setBlocks(settings.blocks);
+        // Setup shuffle for matching blocks
+        const matchShuffled: Record<string, string[]> = {};
+        const wordShuffled: Record<string, string[]> = {};
+        settings.blocks.forEach((b: any) => {
+          if (b.type !== 'mechanic') return;
+          if (b.mechanic === 'matching' && b.matchPairs) {
+            matchShuffled[b.id] = [...b.matchPairs].sort(() => Math.random() - 0.5).map((p: any) => p.right);
+          }
+          if (b.mechanic === 'word_order' && b.wordOrderSentences) {
+            b.wordOrderSentences.forEach((s: any) => {
+              const words = s.correct.split(/\s+/).filter(Boolean);
+              wordShuffled[s.id] = [...words].sort(() => Math.random() - 0.5).map((w: string, i: number) => `${w}__${i}`);
+            });
+          }
+        });
+        setShuffledMatchRight(matchShuffled);
+        setShuffledWords(wordShuffled);
+      } else {
+        // Legacy single-mechanic → convert to single block
+        const legacyBlock: BlockDef = {
+          type: 'mechanic', id: 'legacy', mechanic: a.task_type,
+          textBody: a.text_body, audioUrl: a.audio_url,
+          mcQuestions: settings?.questions, matchPairs: settings?.pairs,
+          wordOrderSentences: settings?.sentences,
+        };
+        setBlocks([legacyBlock]);
+        if (a.task_type === 'matching' && gapsData) {
+          setShuffledMatchRight({ legacy: [...gapsData.map(g => g.correct_answer)].sort(() => Math.random() - 0.5) });
         }
-        if (a.task_type === 'word_order') {
-          const shuffled: Record<string, string[]> = {};
+        if (a.task_type === 'word_order' && gapsData) {
+          const ws: Record<string, string[]> = {};
           gapsData.forEach(g => {
             const words = g.correct_answer.split(/\s+/).filter(Boolean);
-            shuffled[g.id] = [...words].sort(() => Math.random() - 0.5).map((w, i) => `${w}__${i}`);
+            ws[g.id] = [...words].sort(() => Math.random() - 0.5).map((w, i) => `${w}__${i}`);
           });
-          setShuffledWords(shuffled);
+          setShuffledWords(ws);
         }
       }
 
@@ -114,26 +146,6 @@ export default function StudentTask() {
     load();
   }, [user, publicationId]);
 
-  const togglePlay = useCallback(() => {
-    if (!audioRef.current) return;
-    if (isPlaying) audioRef.current.pause();
-    else { audioRef.current.play(); if (audioRef.current.currentTime === 0) setPlaysCount(p => p + 1); }
-    setIsPlaying(!isPlaying);
-  }, [isPlaying]);
-
-  const restartAudio = useCallback(() => {
-    if (!audioRef.current) return;
-    audioRef.current.currentTime = 0; audioRef.current.play();
-    setIsPlaying(true); setPlaysCount(p => p + 1);
-  }, []);
-
-  const rewind5s = useCallback(() => {
-    if (!audioRef.current) return;
-    audioRef.current.currentTime = Math.max(0, audioRef.current.currentTime - 5);
-  }, []);
-
-  const formatTime = (t: number) => `${Math.floor(t / 60)}:${Math.floor(t % 60).toString().padStart(2, '0')}`;
-
   const checkAnswer = (gap: GapInfo, answer: string): boolean => {
     const normalize = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
     const correct = normalize(gap.correct_answer);
@@ -144,11 +156,13 @@ export default function StudentTask() {
   };
 
   const getFilledCount = () => {
-    if (taskType === 'fill_gaps' || taskType === 'listening') return Object.values(answers).filter(v => v.trim()).length;
-    if (taskType === 'multiple_choice') return Object.keys(mcAnswers).length;
-    if (taskType === 'matching') return Object.values(matchAnswers).filter(v => v).length;
-    if (taskType === 'word_order') return Object.values(wordOrderState).filter(v => v.length > 0).length;
-    return 0;
+    let count = 0;
+    // Count gap-based answers
+    count += Object.values(answers).filter(v => v.trim()).length;
+    count += Object.keys(mcAnswers).length;
+    count += Object.values(matchAnswers).filter(v => v).length;
+    count += Object.values(wordOrderState).filter(v => v.length > 0).length;
+    return count;
   };
 
   const filledCount = getFilledCount();
@@ -171,21 +185,27 @@ export default function StudentTask() {
 
     const resultMap: Record<string, boolean> = {};
     let correct = 0;
+    let mcIdx = 0;
 
-    const answerInserts = gaps.map((g, i) => {
+    const answerInserts = gaps.map((g) => {
       let studentAnswer = '';
       let isCorrect = false;
 
-      if (taskType === 'fill_gaps' || taskType === 'listening') {
+      // Determine which mechanic this gap belongs to based on blocks
+      const isLegacy = blocks.length === 1 && blocks[0].id === 'legacy';
+      const mechanic = isLegacy ? blocks[0].mechanic : findMechanicForGap(g);
+
+      if (mechanic === 'fill_gaps' || mechanic === 'listening') {
         studentAnswer = answers[g.id] || '';
         isCorrect = checkAnswer(g, studentAnswer);
-      } else if (taskType === 'multiple_choice') {
-        studentAnswer = mcAnswers[i] || '';
+      } else if (mechanic === 'multiple_choice') {
+        studentAnswer = mcAnswers[mcIdx] || '';
         isCorrect = studentAnswer.trim().toLowerCase() === g.correct_answer.trim().toLowerCase();
-      } else if (taskType === 'matching') {
+        mcIdx++;
+      } else if (mechanic === 'matching') {
         studentAnswer = matchAnswers[g.id] || '';
         isCorrect = studentAnswer.trim().toLowerCase() === g.correct_answer.trim().toLowerCase();
-      } else if (taskType === 'word_order') {
+      } else if (mechanic === 'word_order') {
         studentAnswer = (wordOrderState[g.id] || []).map(w => w.split('__')[0]).join(' ');
         isCorrect = studentAnswer.trim().toLowerCase() === g.correct_answer.trim().toLowerCase();
       }
@@ -203,29 +223,65 @@ export default function StudentTask() {
     setResults(resultMap);
     setScore({ score: correct, max: gaps.length });
     setSubmitting(false);
-    if (audioRef.current) { audioRef.current.pause(); setIsPlaying(false); }
   };
 
-  const handleWordOrderDragEnd = (gapId: string) => (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    setWordOrderState(prev => {
-      const current = prev[gapId] || [];
-      const oldIdx = current.indexOf(active.id as string);
-      const newIdx = current.indexOf(over.id as string);
-      if (oldIdx === -1 || newIdx === -1) return prev;
-      return { ...prev, [gapId]: arrayMove(current, oldIdx, newIdx) };
-    });
+  // Helper to determine which mechanic a gap belongs to
+  const findMechanicForGap = (gap: GapInfo): string => {
+    // For multi-block, we use gap_order to map to blocks sequentially
+    let gapCounter = 0;
+    for (const block of blocks) {
+      if (block.type !== 'mechanic') continue;
+      if (block.mechanic === 'fill_gaps' || block.mechanic === 'listening') {
+        const regex = /\{\{(.+?)\}\}/g;
+        let match;
+        while ((match = regex.exec(block.textBody || '')) !== null) {
+          gapCounter++;
+          if (gapCounter === gap.gap_order) return block.mechanic!;
+        }
+      } else if (block.mechanic === 'multiple_choice') {
+        const count = (block.mcQuestions || []).length;
+        if (gap.gap_order <= gapCounter + count && gap.gap_order > gapCounter) return 'multiple_choice';
+        gapCounter += count;
+      } else if (block.mechanic === 'matching') {
+        const count = (block.matchPairs || []).length;
+        if (gap.gap_order <= gapCounter + count && gap.gap_order > gapCounter) return 'matching';
+        gapCounter += count;
+      } else if (block.mechanic === 'word_order') {
+        const count = (block.wordOrderSentences || []).length;
+        if (gap.gap_order <= gapCounter + count && gap.gap_order > gapCounter) return 'word_order';
+        gapCounter += count;
+      }
+    }
+    return 'fill_gaps';
   };
 
-  /* ── Renderers ──────────────────────────────────────────────── */
-  const renderGapText = () => {
-    if (!assignment?.text_body) return null;
-    const parts = assignment.text_body.split(/\{\{(.+?)\}\}/g);
+  /* ── Renderers ──────────────────────────────────────────── */
+  const renderTextBlock = (block: BlockDef) => (
+    <Card key={block.id} className="shadow-card border-0">
+      <CardContent className="pt-5 pb-4">
+        <div className="prose prose-sm max-w-none text-foreground" dangerouslySetInnerHTML={{ __html: block.content || '' }} />
+      </CardContent>
+    </Card>
+  );
+
+  const renderGapText = (block: BlockDef) => {
+    const text = block.textBody || '';
+    const parts = text.split(/\{\{(.+?)\}\}/g);
     let gapIdx = 0;
+    // Find the starting gap index for this block
+    let startGap = 0;
+    for (const b of blocks) {
+      if (b.id === block.id) break;
+      if (b.type === 'mechanic' && (b.mechanic === 'fill_gaps' || b.mechanic === 'listening')) {
+        const regex = /\{\{(.+?)\}\}/g;
+        let m;
+        while ((m = regex.exec(b.textBody || '')) !== null) startGap++;
+      }
+    }
+
     return parts.map((part: string, i: number) => {
       if (i % 2 === 0) return <span key={i}>{part}</span>;
-      const gap = gaps[gapIdx]; gapIdx++;
+      const gap = gaps[startGap + gapIdx]; gapIdx++;
       if (!gap) return <span key={i}>[?]</span>;
       const isSubmitted = results !== null;
       const isCorrect = results?.[gap.id];
@@ -239,7 +295,7 @@ export default function StudentTask() {
             value={answers[gap.id] || ''}
             onChange={e => setAnswers(prev => ({ ...prev, [gap.id]: e.target.value }))}
             disabled={isSubmitted}
-            placeholder={gap.hint_text || `${gapIdx}`}
+            placeholder={gap.hint_text || `${startGap + gapIdx}`}
           />
           {isSubmitted && !isCorrect && <span className="text-xs text-success ml-1.5 font-bold">{gap.correct_answer}</span>}
         </span>
@@ -247,58 +303,97 @@ export default function StudentTask() {
     });
   };
 
-  const renderMultipleChoice = () => {
-    const questions = settings?.questions as any[] || [];
-    if (questions.length === 0) {
-      return gaps.map((g, i) => {
-        const isSubmitted = results !== null;
-        const isCorrect = results?.[g.id];
+  const renderMcBlock = (block: BlockDef) => {
+    const questions = block.mcQuestions || [];
+    const isSubmitted = results !== null;
+
+    // Find starting gap index
+    let startGap = 0;
+    for (const b of blocks) {
+      if (b.id === block.id) break;
+      if (b.type === 'mechanic') {
+        if (b.mechanic === 'fill_gaps' || b.mechanic === 'listening') {
+          const regex = /\{\{(.+?)\}\}/g;
+          let m;
+          while ((m = regex.exec(b.textBody || '')) !== null) startGap++;
+        } else if (b.mechanic === 'multiple_choice') startGap += (b.mcQuestions || []).length;
+        else if (b.mechanic === 'matching') startGap += (b.matchPairs || []).length;
+        else if (b.mechanic === 'word_order') startGap += (b.wordOrderSentences || []).length;
+      }
+    }
+
+    if (questions.length > 0) {
+      return questions.map((q: any, qi: number) => {
+        const gap = gaps[startGap + qi];
+        const selectedId = mcAnswers[startGap + qi];
+        const isCorrect = gap ? results?.[gap.id] : undefined;
         return (
-          <Card key={g.id} className="shadow-card border-0">
+          <Card key={q.id || qi} className="shadow-card border-0">
             <CardContent className="pt-5 pb-4">
-              <p className="font-display font-bold text-foreground mb-3"><span className="text-primary mr-2">{i + 1}.</span>{g.placeholder_text || `Вопрос ${i + 1}`}</p>
-              <Input placeholder="Ваш ответ" value={mcAnswers[i] || ''} onChange={e => setMcAnswers(prev => ({ ...prev, [i]: e.target.value }))} disabled={isSubmitted}
-                className={isSubmitted ? (isCorrect ? 'border-success' : 'border-destructive') : ''} />
-              {isSubmitted && !isCorrect && <p className="text-xs text-success mt-1 font-bold">Правильный ответ: {g.correct_answer}</p>}
+              <p className="font-display font-bold text-foreground mb-3"><span className="text-primary mr-2">{qi + 1}.</span>{q.question}</p>
+              <div className="space-y-2">
+                {(q.options || []).map((opt: any) => {
+                  const isSelected = selectedId === opt.text;
+                  let cls = 'border-border bg-card hover:border-primary/40';
+                  if (isSubmitted && opt.isCorrect) cls = 'border-success bg-success/10';
+                  else if (isSubmitted && isSelected && !opt.isCorrect) cls = 'border-destructive bg-destructive/10';
+                  else if (isSelected) cls = 'border-primary bg-primary/5';
+                  return (
+                    <button key={opt.id} disabled={isSubmitted}
+                      onClick={() => setMcAnswers(prev => ({ ...prev, [startGap + qi]: opt.text }))}
+                      className={`w-full text-left p-3 rounded-xl border-2 transition-all ${cls}`}>
+                      <span className="text-sm font-medium text-foreground">{opt.text}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {isSubmitted && gap && !isCorrect && <p className="text-xs text-success mt-2 font-bold">Правильный ответ: {gap.correct_answer}</p>}
             </CardContent>
           </Card>
         );
       });
     }
 
-    return questions.map((q: any, qi: number) => {
-      const isSubmitted = results !== null;
-      const selectedId = mcAnswers[qi];
+    // Fallback for legacy MC without questions in settings
+    return gaps.slice(startGap).map((g, i) => {
+      const isCorrect = results?.[g.id];
       return (
-        <Card key={q.id || qi} className="shadow-card border-0">
+        <Card key={g.id} className="shadow-card border-0">
           <CardContent className="pt-5 pb-4">
-            <p className="font-display font-bold text-foreground mb-3"><span className="text-primary mr-2">{qi + 1}.</span>{q.question}</p>
-            <div className="space-y-2">
-              {(q.options || []).map((opt: any) => {
-                const isSelected = selectedId === opt.text;
-                let cls = 'border-border bg-card hover:border-primary/40';
-                if (isSubmitted && opt.isCorrect) cls = 'border-success bg-success/10';
-                else if (isSubmitted && isSelected && !opt.isCorrect) cls = 'border-destructive bg-destructive/10';
-                else if (isSelected) cls = 'border-primary bg-primary/5';
-                return (
-                  <button key={opt.id} disabled={isSubmitted} onClick={() => setMcAnswers(prev => ({ ...prev, [qi]: opt.text }))}
-                    className={`w-full text-left p-3 rounded-xl border-2 transition-all ${cls}`}>
-                    <span className="text-sm font-medium text-foreground">{opt.text}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <p className="font-display font-bold text-foreground mb-3"><span className="text-primary mr-2">{i + 1}.</span>{g.placeholder_text || `Вопрос ${i + 1}`}</p>
+            <Input placeholder="Ваш ответ" value={mcAnswers[startGap + i] || ''} onChange={e => setMcAnswers(prev => ({ ...prev, [startGap + i]: e.target.value }))}
+              disabled={isSubmitted} className={isSubmitted ? (isCorrect ? 'border-success' : 'border-destructive') : ''} />
+            {isSubmitted && !isCorrect && <p className="text-xs text-success mt-1 font-bold">Правильно: {g.correct_answer}</p>}
           </CardContent>
         </Card>
       );
     });
   };
 
-  const renderMatching = () => {
+  const renderMatchBlock = (block: BlockDef) => {
     const isSubmitted = results !== null;
+    const shuffled = shuffledMatchRight[block.id] || [];
+
+    // Find starting gap
+    let startGap = 0;
+    for (const b of blocks) {
+      if (b.id === block.id) break;
+      if (b.type === 'mechanic') {
+        if (b.mechanic === 'fill_gaps' || b.mechanic === 'listening') {
+          const regex = /\{\{(.+?)\}\}/g;
+          let m;
+          while ((m = regex.exec(b.textBody || '')) !== null) startGap++;
+        } else if (b.mechanic === 'multiple_choice') startGap += (b.mcQuestions || []).length;
+        else if (b.mechanic === 'matching') startGap += (b.matchPairs || []).length;
+        else if (b.mechanic === 'word_order') startGap += (b.wordOrderSentences || []).length;
+      }
+    }
+
+    const blockGaps = gaps.slice(startGap, startGap + (block.matchPairs || []).length);
+
     return (
       <div className="space-y-3">
-        {gaps.map((g, i) => {
+        {blockGaps.map((g, i) => {
           const isCorrect = results?.[g.id];
           return (
             <div key={g.id} className={`flex items-center gap-3 p-3 rounded-xl border-2 transition-all ${
@@ -306,12 +401,11 @@ export default function StudentTask() {
             }`}>
               <div className="flex-1 p-2 rounded-lg bg-primary/5 text-sm font-medium text-foreground">{g.placeholder_text || `${i + 1}`}</div>
               <ArrowLeftRight className="w-4 h-4 text-muted-foreground shrink-0" />
-              <select
-                className="flex-1 p-2 rounded-lg border border-border bg-card text-sm font-medium text-foreground"
+              <select className="flex-1 p-2 rounded-lg border border-border bg-card text-sm font-medium text-foreground"
                 value={matchAnswers[g.id] || ''} onChange={e => setMatchAnswers(prev => ({ ...prev, [g.id]: e.target.value }))}
                 disabled={isSubmitted}>
                 <option value="">Выберите...</option>
-                {shuffledMatchRight.map((r, ri) => <option key={ri} value={r}>{r}</option>)}
+                {shuffled.map((r, ri) => <option key={ri} value={r}>{r}</option>)}
               </select>
               {isSubmitted && !isCorrect && <span className="text-xs text-success font-bold whitespace-nowrap">{g.correct_answer}</span>}
             </div>
@@ -321,11 +415,28 @@ export default function StudentTask() {
     );
   };
 
-  const renderWordOrder = () => {
+  const renderWordOrderBlock = (block: BlockDef) => {
     const isSubmitted = results !== null;
+
+    let startGap = 0;
+    for (const b of blocks) {
+      if (b.id === block.id) break;
+      if (b.type === 'mechanic') {
+        if (b.mechanic === 'fill_gaps' || b.mechanic === 'listening') {
+          const regex = /\{\{(.+?)\}\}/g;
+          let m;
+          while ((m = regex.exec(b.textBody || '')) !== null) startGap++;
+        } else if (b.mechanic === 'multiple_choice') startGap += (b.mcQuestions || []).length;
+        else if (b.mechanic === 'matching') startGap += (b.matchPairs || []).length;
+        else if (b.mechanic === 'word_order') startGap += (b.wordOrderSentences || []).length;
+      }
+    }
+
+    const blockGaps = gaps.slice(startGap, startGap + (block.wordOrderSentences || []).length);
+
     return (
       <div className="space-y-6">
-        {gaps.map((g, i) => {
+        {blockGaps.map((g, i) => {
           const allWordIds = shuffledWords[g.id] || [];
           const placed = wordOrderState[g.id] || [];
           const remaining = allWordIds.filter(wid => !placed.includes(wid));
@@ -334,15 +445,23 @@ export default function StudentTask() {
             <Card key={g.id} className={`shadow-card border-0 ${isSubmitted ? (isCorrect ? 'ring-2 ring-success' : 'ring-2 ring-destructive') : ''}`}>
               <CardContent className="pt-5 pb-4">
                 <p className="text-xs text-muted-foreground mb-2 font-display font-semibold">Предложение {i + 1}</p>
-                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleWordOrderDragEnd(g.id)}>
+                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={(event) => {
+                  const { active, over } = event;
+                  if (!over || active.id === over.id) return;
+                  setWordOrderState(prev => {
+                    const current = prev[g.id] || [];
+                    const oldIdx = current.indexOf(active.id as string);
+                    const newIdx = current.indexOf(over.id as string);
+                    if (oldIdx === -1 || newIdx === -1) return prev;
+                    return { ...prev, [g.id]: arrayMove(current, oldIdx, newIdx) };
+                  });
+                }}>
                   <SortableContext items={placed} strategy={horizontalListSortingStrategy}>
                     <div className={`min-h-[48px] p-3 rounded-xl border-2 border-dashed mb-3 flex flex-wrap gap-2 ${
                       isSubmitted ? (isCorrect ? 'border-success bg-success/5' : 'border-destructive bg-destructive/5') : 'border-primary/30 bg-primary/5'
                     }`}>
-                      {placed.length === 0 && <span className="text-muted-foreground text-sm">Перетащите или нажмите на слова...</span>}
-                      {placed.map(wid => (
-                        <SortableWord key={wid} id={wid} word={wid.split('__')[0]} />
-                      ))}
+                      {placed.length === 0 && <span className="text-muted-foreground text-sm">Перетащите или нажмите...</span>}
+                      {placed.map(wid => <SortableWord key={wid} id={wid} word={wid.split('__')[0]} />)}
                     </div>
                   </SortableContext>
                 </DndContext>
@@ -355,9 +474,6 @@ export default function StudentTask() {
                     </button>
                   ))}
                 </div>
-                {!isSubmitted && placed.length > 0 && (
-                  <p className="text-[10px] text-muted-foreground mt-2">Перетаскивайте слова для смены порядка. Нажмите, чтобы убрать.</p>
-                )}
                 {isSubmitted && !isCorrect && <p className="text-xs text-success mt-2 font-bold">Правильно: {g.correct_answer}</p>}
               </CardContent>
             </Card>
@@ -367,15 +483,48 @@ export default function StudentTask() {
     );
   };
 
+  const renderMechanicBlock = (block: BlockDef) => {
+    if (block.mechanic === 'fill_gaps' || block.mechanic === 'listening') {
+      return (
+        <div key={block.id}>
+          {block.mechanic === 'listening' && block.audioUrl && (
+            <Card className="shadow-card border-0 mb-4 overflow-hidden">
+              <div className="gradient-warm p-1" />
+              <CardContent className="pt-4 pb-3">
+                <div className="flex items-center gap-2 mb-2">
+                  <Headphones className="w-4 h-4 text-accent" />
+                  <span className="font-display font-semibold text-foreground text-sm">Прослушайте</span>
+                </div>
+                <audio controls src={block.audioUrl} className="w-full h-10" />
+              </CardContent>
+            </Card>
+          )}
+          <Card className="shadow-card border-0">
+            <CardContent className="pt-6">
+              <div className="text-foreground leading-loose text-lg whitespace-pre-wrap">{renderGapText(block)}</div>
+            </CardContent>
+          </Card>
+        </div>
+      );
+    }
+    if (block.mechanic === 'multiple_choice') {
+      return <div key={block.id} className="space-y-4">{renderMcBlock(block)}</div>;
+    }
+    if (block.mechanic === 'matching') {
+      return <Card key={block.id} className="shadow-card border-0"><CardContent className="pt-6">{renderMatchBlock(block)}</CardContent></Card>;
+    }
+    if (block.mechanic === 'word_order') {
+      return <div key={block.id}>{renderWordOrderBlock(block)}</div>;
+    }
+    return null;
+  };
+
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center bg-background"><div className="w-8 h-8 rounded-xl gradient-primary animate-bounce" /></div>;
   }
-
   if (!assignment) {
     return <div className="min-h-screen flex items-center justify-center bg-background"><p className="text-muted-foreground">Задание не найдено</p></div>;
   }
-
-  const taskLabel = taskType === 'listening' ? 'Аудирование' : taskType === 'multiple_choice' ? 'Тест' : taskType === 'matching' ? 'Соединение' : taskType === 'word_order' ? 'Порядок слов' : 'Пропуски';
 
   return (
     <div className="min-h-screen bg-background safe-bottom">
@@ -384,16 +533,14 @@ export default function StudentTask() {
           <Button variant="ghost" size="icon" className="shrink-0" onClick={() => navigate('/')}><ArrowLeft className="w-4 h-4" /></Button>
           <div className="flex-1 min-w-0">
             <h1 className="text-sm sm:text-lg font-display font-extrabold text-foreground truncate">{assignment.title}</h1>
-            <span className="text-xs text-muted-foreground flex items-center gap-1">
-              {isListening && <Headphones className="w-3 h-3" />}{taskLabel}
-            </span>
+            <span className="text-xs text-muted-foreground">{blocks.length > 1 ? `${blocks.length} блоков` : ''}</span>
           </div>
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-4 sm:py-6 max-w-3xl">
+      <main className="container mx-auto px-4 py-4 sm:py-6 max-w-3xl space-y-4">
         {score && (
-          <Card className={`shadow-card border-0 mb-6 ${score.score === score.max ? 'bg-success/5 ring-2 ring-success' : 'bg-warning/5'}`}>
+          <Card className={`shadow-card border-0 ${score.score === score.max ? 'bg-success/5 ring-2 ring-success' : 'bg-warning/5'}`}>
             <CardContent className="pt-5 pb-4 text-center">
               <div className="text-4xl font-display font-bold text-foreground mb-1">{score.score} / {score.max}</div>
               <p className="text-muted-foreground">{score.score === score.max ? 'Отлично! 🎉' : 'Проверьте ошибки ниже'}</p>
@@ -401,38 +548,8 @@ export default function StudentTask() {
           </Card>
         )}
 
-        {isListening && (
-          <Card className="shadow-card border-0 mb-6 overflow-hidden">
-            <div className="gradient-warm p-1" />
-            <CardContent className="pt-5 pb-4">
-              <audio ref={audioRef} src={assignment.audio_url} onTimeUpdate={() => setCurrentTime(audioRef.current?.currentTime || 0)} onLoadedMetadata={() => setDuration(audioRef.current?.duration || 0)} onEnded={() => setIsPlaying(false)} preload="auto" />
-              <div className="flex items-center gap-2 mb-3">
-                <Headphones className="w-5 h-5 text-accent" />
-                <span className="font-display font-semibold text-foreground text-sm">Прослушайте и заполните</span>
-              </div>
-              <div className="mb-3">
-                <div className="w-full h-2 bg-muted rounded-full cursor-pointer overflow-hidden" onClick={e => { if (!audioRef.current || !duration) return; const rect = e.currentTarget.getBoundingClientRect(); audioRef.current.currentTime = ((e.clientX - rect.left) / rect.width) * duration; }}>
-                  <div className="h-full bg-accent rounded-full transition-all duration-150" style={{ width: `${duration ? (currentTime / duration) * 100 : 0}%` }} />
-                </div>
-                <div className="flex justify-between mt-1">
-                  <span className="text-xs text-muted-foreground">{formatTime(currentTime)}</span>
-                  <span className="text-xs text-muted-foreground">{formatTime(duration)}</span>
-                </div>
-              </div>
-              <div className="flex items-center justify-center gap-3">
-                <Button variant="ghost" size="icon" onClick={rewind5s}><SkipBack className="w-4 h-4" /></Button>
-                <button onClick={togglePlay} className="w-14 h-14 rounded-full gradient-warm flex items-center justify-center shadow-card hover:opacity-90 transition-opacity">
-                  {isPlaying ? <Pause className="w-7 h-7 text-primary-foreground" /> : <Play className="w-7 h-7 text-primary-foreground ml-0.5" />}
-                </button>
-                <Button variant="ghost" size="icon" onClick={restartAudio}><RotateCcw className="w-4 h-4" /></Button>
-              </div>
-              {playsCount > 0 && <p className="text-xs text-muted-foreground text-center mt-2">Прослушано: {playsCount}</p>}
-            </CardContent>
-          </Card>
-        )}
-
         {!results && totalCount > 0 && (
-          <div className="mb-4">
+          <div>
             <div className="flex items-center justify-between mb-1">
               <span className="text-xs text-muted-foreground">Выполнено</span>
               <span className="text-xs font-medium text-foreground">{filledCount} / {totalCount}</span>
@@ -441,21 +558,18 @@ export default function StudentTask() {
           </div>
         )}
 
-        {assignment.instruction && <p className="text-muted-foreground italic mb-4 text-sm">{assignment.instruction}</p>}
+        {assignment.instruction && <p className="text-muted-foreground italic text-sm">{assignment.instruction}</p>}
 
-        {(taskType === 'fill_gaps' || taskType === 'listening') && (
-          <Card className="shadow-card border-0"><CardContent className="pt-6"><div className="text-foreground leading-loose text-lg whitespace-pre-wrap">{renderGapText()}</div></CardContent></Card>
+        {blocks.map(block =>
+          block.type === 'text' ? renderTextBlock(block) : renderMechanicBlock(block)
         )}
-        {taskType === 'multiple_choice' && <div className="space-y-4">{renderMultipleChoice()}</div>}
-        {taskType === 'matching' && <Card className="shadow-card border-0"><CardContent className="pt-6">{renderMatching()}</CardContent></Card>}
-        {taskType === 'word_order' && renderWordOrder()}
 
-        {!results && (
-          <Button variant="hero" size="lg" className="w-full mt-6" onClick={handleSubmit} disabled={submitting || filledCount === 0}>
+        {!results && totalCount > 0 && (
+          <Button variant="hero" size="lg" className="w-full" onClick={handleSubmit} disabled={submitting || filledCount === 0}>
             <Send className="w-4 h-4 mr-2" />{submitting ? 'Отправка...' : `Проверить (${filledCount}/${totalCount})`}
           </Button>
         )}
-        {results && <Button variant="outline" className="w-full mt-4" onClick={() => navigate('/')}>Вернуться к заданиям</Button>}
+        {results && <Button variant="outline" className="w-full" onClick={() => navigate('/')}>Вернуться к заданиям</Button>}
       </main>
     </div>
   );
