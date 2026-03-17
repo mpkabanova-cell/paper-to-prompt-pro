@@ -39,6 +39,25 @@ interface StudentPerformance {
   total: number;
 }
 
+interface StudentAnswer {
+  gap_id: string;
+  student_answer: string | null;
+  is_correct: boolean | null;
+  gap_correct: string;
+  gap_placeholder: string | null;
+  gap_order: number;
+}
+
+interface AttemptDetail {
+  attemptId: string;
+  assignmentTitle: string;
+  score: number | null;
+  maxScore: number | null;
+  attemptNumber: number;
+  submittedAt: string | null;
+  answers: StudentAnswer[];
+}
+
 export default function AnalyticsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -47,6 +66,9 @@ export default function AnalyticsPage() {
   const [weakSpots, setWeakSpots] = useState<WeakSpot[]>([]);
   const [students, setStudents] = useState<StudentPerformance[]>([]);
   const [loading, setLoading] = useState(true);
+  const [expandedStudent, setExpandedStudent] = useState<string | null>(null);
+  const [studentAttempts, setStudentAttempts] = useState<Record<string, AttemptDetail[]>>({});
+  const [loadingStudent, setLoadingStudent] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
