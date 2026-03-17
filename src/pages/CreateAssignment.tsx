@@ -554,7 +554,7 @@ export default function CreateAssignment() {
       };
     });
 
-    const payload = {
+    const payload: Record<string, any> = {
       teacher_id: user.id, title: title.trim(), instruction: instruction.trim() || null,
       text_body: firstMechanic?.textBody || null,
       task_type: primaryTaskType as any,
