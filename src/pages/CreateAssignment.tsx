@@ -49,6 +49,8 @@ interface MechanicBlock {
   textBody?: string;
   audioUrl?: string;
   gaps?: GapData[];
+  gapDisplayMode?: 'input' | 'dropdown'; // global gap mode
+  globalDropdownOptions?: string[]; // global dropdown distractors
   mcQuestions?: McQuestion[];
   matchPairs?: MatchPair[];
   wordOrderSentences?: { id: string; correct: string }[];
