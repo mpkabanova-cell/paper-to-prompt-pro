@@ -476,11 +476,38 @@ export default function CreateAssignment() {
   };
 
   /* ── OCR ──────────────────────────────────────────────── */
+  const clearOcrState = () => {
+    setOcrImagePreview(null);
+    setOcrImageBase64(null);
+    setOcrTargetBlockId(null);
+    setOcrResult(null);
+    setOcrAiProcessing(false);
+  };
+
+  const extractGapsFromText = (text: string): GapData[] => {
+    const regex = /\{\{(.+?)\}\}/g;
+    const newGaps: GapData[] = [];
+    let match;
+    while ((match = regex.exec(text)) !== null) {
+      newGaps.push({ id: crypto.randomUUID(), word: match[1].trim(), accepted: [], hint: '' });
+    }
+    return newGaps;
+  };
+
+  const aiSuggestGapsForText = async (text: string): Promise<{ text_with_gaps?: string; title?: string; instruction?: string } | null> => {
+    const { data, error } = await supabase.functions.invoke('suggest-gaps', { body: { text } });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    return data || null;
+  };
+
   const handlePhotoSelect = (blockId: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !file.type.startsWith('image/')) return;
     setOcrMimeType(file.type);
     setOcrTargetBlockId(blockId);
+    setOcrResult(null);
+    setOcrUseAiAnswers(true);
     const reader = new FileReader();
     reader.onload = (ev) => {
       const dataUrl = ev.target?.result as string;
@@ -498,25 +525,109 @@ export default function CreateAssignment() {
         body: { image_base64: ocrImageBase64, mime_type: ocrMimeType },
       });
       if (error) throw error;
-      if (data.error) throw new Error(data.error);
-      let text = data.full_text || '';
-      text = text.replace(/[\(\[]*_{3,}[\)\]]*/g, '{{___}}');
-      text = text.replace(/\.{4,}/g, '{{...}}');
-      updateMechanicBlock(ocrTargetBlockId, { textBody: text });
-      // Parse gaps
-      const regex = /\{\{(.+?)\}\}/g;
-      const newGaps: GapData[] = [];
-      let match;
-      while ((match = regex.exec(text)) !== null) {
-        newGaps.push({ id: crypto.randomUUID(), word: match[1].trim(), accepted: [], hint: '' });
-      }
-      if (newGaps.length > 0) updateMechanicBlock(ocrTargetBlockId, { gaps: newGaps });
-      setOcrImagePreview(null); setOcrImageBase64(null); setOcrTargetBlockId(null);
-      toast({ title: 'Текст распознан! 📝' });
+      if (data?.error) throw new Error(data.error);
+      setOcrResult(data as OcrResult);
+      toast({ title: `Распознано ${data?.exercises?.length || 0} упражнений 📝` });
     } catch (err: any) {
       toast({ title: 'Ошибка OCR', description: err.message, variant: 'destructive' });
     }
     setOcrProcessing(false);
+  };
+
+  const applyOcrAsOneAssignment = async () => {
+    if (!ocrResult || !ocrTargetBlockId) return;
+    const sourceText = ocrResult.full_text || '';
+    let finalText = sourceText;
+
+    try {
+      if (ocrUseAiAnswers && sourceText.trim()) {
+        setOcrAiProcessing(true);
+        const ai = await aiSuggestGapsForText(sourceText);
+        if (ai?.text_with_gaps) {
+          finalText = ai.text_with_gaps;
+          if (!title.trim() && ai.title) setTitle(ai.title);
+          if (!instruction.trim() && ai.instruction) setInstruction(ai.instruction);
+        }
+      }
+
+      updateMechanicBlock(ocrTargetBlockId, {
+        textBody: finalText,
+        gaps: extractGapsFromText(finalText),
+      });
+      clearOcrState();
+      toast({ title: 'OCR применён к текущему заданию ✅' });
+    } catch (err: any) {
+      toast({ title: 'Ошибка обработки OCR', description: err.message, variant: 'destructive' });
+    }
+    setOcrAiProcessing(false);
+  };
+
+  const applyOcrAsSeparateAssignments = async () => {
+    if (!ocrResult || !ocrTargetBlockId) return;
+
+    const sourceExercises: OcrExercise[] = (ocrResult.exercises || []).length > 0
+      ? ocrResult.exercises
+      : [{ number: '1', instruction: '', text: ocrResult.full_text || '' }];
+
+    const targetBlock = blocks.find(b => b.id === ocrTargetBlockId);
+    if (!targetBlock || targetBlock.type !== 'mechanic') return;
+
+    try {
+      const processedExercises: OcrExercise[] = [];
+      let firstAiTitle = '';
+      let firstAiInstruction = '';
+
+      if (ocrUseAiAnswers) setOcrAiProcessing(true);
+
+      for (const exercise of sourceExercises) {
+        let text = exercise.text || '';
+        let instructionText = exercise.instruction || '';
+
+        if (ocrUseAiAnswers && text.trim()) {
+          const ai = await aiSuggestGapsForText(text);
+          if (ai?.text_with_gaps) text = ai.text_with_gaps;
+          if (!firstAiTitle && ai?.title) firstAiTitle = ai.title;
+          if (!firstAiInstruction && ai?.instruction) firstAiInstruction = ai.instruction;
+          if (ai?.instruction) instructionText = ai.instruction;
+        }
+
+        processedExercises.push({ ...exercise, text, instruction: instructionText });
+      }
+
+      setBlocks(prev => {
+        const index = prev.findIndex(b => b.id === ocrTargetBlockId);
+        if (index === -1) return prev;
+
+        const builtBlocks: Block[] = processedExercises.map((exercise, i) => ({
+          type: 'mechanic',
+          id: i === 0 ? ocrTargetBlockId : crypto.randomUUID(),
+          mechanic: targetBlock.mechanic,
+          textBody: exercise.text,
+          gaps: extractGapsFromText(exercise.text),
+          gapDisplayMode: targetBlock.gapDisplayMode,
+          globalDropdownOptions: targetBlock.globalDropdownOptions,
+          mcQuestions: [],
+          matchPairs: [],
+          wordOrderSentences: [],
+        }));
+
+        return [...prev.slice(0, index), ...builtBlocks, ...prev.slice(index + 1)];
+      });
+
+      if (!title.trim()) {
+        const first = processedExercises[0];
+        const last = processedExercises[processedExercises.length - 1];
+        setTitle(processedExercises.length > 1 ? `Упражнения ${first.number}–${last.number}` : `Упражнение ${first.number}`);
+      }
+      if (!instruction.trim() && firstAiInstruction) setInstruction(firstAiInstruction);
+      if (!title.trim() && firstAiTitle) setTitle(firstAiTitle);
+
+      clearOcrState();
+      toast({ title: `Создано ${processedExercises.length} отдельных заданий ✅` });
+    } catch (err: any) {
+      toast({ title: 'Ошибка обработки OCR', description: err.message, variant: 'destructive' });
+    }
+    setOcrAiProcessing(false);
   };
 
   /* ── AI suggest gaps ────────────────────────────────────── */
