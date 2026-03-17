@@ -375,7 +375,7 @@ export default function StudentTask() {
               }`}
               value={answers[gap.id] || ''} onChange={e => setAnswers(prev => ({ ...prev, [gap.id]: e.target.value }))}
               disabled={showCorrect || !!score}>
-              <option value="">{gap.hint_text || 'Выберите...'}</option>
+              <option value="">—</option>
               {allOptions.map((opt, oi) => <option key={oi} value={opt}>{opt}</option>)}
             </select>
             {showCorrect && !isCorrect && <span className="text-xs text-success ml-1.5 font-bold">{gap.correct_answer}</span>}
