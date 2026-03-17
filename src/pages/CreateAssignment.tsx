@@ -702,13 +702,18 @@ export default function CreateAssignment() {
   /* ── Gap helpers ────────────────────────────────────────── */
   const parseGapsForBlock = (block: MechanicBlock) => {
     if (!block.textBody) return [];
+    // Auto-convert bare ___ to {{___}} if no {{}} found
+    let text = block.textBody;
+    if (!/\{\{.+?\}\}/.test(text) && /_{3,}/.test(text)) {
+      text = text.replace(/_{3,}/g, '{{___}}');
+      updateMechanicBlock(block.id, { textBody: text });
+    }
     const regex = /\{\{(.+?)\}\}/g;
     const newGaps: GapData[] = [];
     let match;
     let idx = 0;
-    while ((match = regex.exec(block.textBody)) !== null) {
+    while ((match = regex.exec(text)) !== null) {
       const word = match[1].trim();
-      // Match by word first, then by index position to preserve AI-generated data
       const existing = (block.gaps || []).find(g => g.word === word) || (block.gaps || [])[idx];
       newGaps.push(existing ? { ...existing, word } : { id: crypto.randomUUID(), word, accepted: [], hint: '' });
       idx++;
