@@ -11,6 +11,7 @@ import ClassesPage from "./pages/ClassesPage";
 import CreateAssignment from "./pages/CreateAssignment";
 import AssignmentsPage from "./pages/AssignmentsPage";
 import ResultsPage from "./pages/ResultsPage";
+import AnalyticsPage from "./pages/AnalyticsPage";
 import StudentTask from "./pages/StudentTask";
 import JoinClass from "./pages/JoinClass";
 import OcrUpload from "./pages/OcrUpload";
@@ -24,7 +25,7 @@ function AppRoutes() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="w-10 h-10 rounded-xl gradient-primary animate-bounce-soft" />
+        <div className="w-12 h-12 rounded-2xl gradient-hero animate-bounce-soft" />
       </div>
     );
   }
@@ -57,6 +58,7 @@ function AppRoutes() {
       <Route path="/create" element={<CreateAssignment />} />
       <Route path="/edit/:assignmentId" element={<CreateAssignment />} />
       <Route path="/assignments" element={<AssignmentsPage />} />
+      <Route path="/analytics" element={<AnalyticsPage />} />
       <Route path="/ocr" element={<OcrUpload />} />
       <Route path="/results/:assignmentId" element={<ResultsPage />} />
       <Route path="/auth" element={<Navigate to="/" replace />} />

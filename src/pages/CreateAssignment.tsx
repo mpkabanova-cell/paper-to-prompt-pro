@@ -605,12 +605,12 @@ export default function CreateAssignment() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card sticky top-0 z-20">
+    <div className="min-h-screen bg-background safe-bottom">
+      <header className="border-b border-border/50 bg-card/80 backdrop-blur-xl sticky top-0 z-20">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate(isEdit ? '/assignments' : '/')}><ArrowLeft className="w-4 h-4" /></Button>
-            <h1 className="text-lg font-display font-bold text-foreground">{preview ? '👁 Предпросмотр' : isEdit ? '✏️ Редактирование' : '✏️ Конструктор'}</h1>
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <Button variant="ghost" size="icon" className="shrink-0" onClick={() => navigate(isEdit ? '/assignments' : '/')}><ArrowLeft className="w-4 h-4" /></Button>
+            <h1 className="text-sm sm:text-lg font-display font-extrabold text-foreground truncate">{preview ? '👁 Предпросмотр' : isEdit ? '✏️ Редактирование' : '✏️ Конструктор'}</h1>
           </div>
           <div className="flex gap-2">
             {canPreview && (
@@ -628,7 +628,7 @@ export default function CreateAssignment() {
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-6 max-w-3xl">
+      <main className="container mx-auto px-4 py-4 sm:py-6 max-w-3xl">
         {preview ? (
           <div className="space-y-6">
             {(audioPreviewUrl || existingAudioUrl) && (
@@ -660,7 +660,7 @@ export default function CreateAssignment() {
             {/* Task type selector */}
             <div>
               <Label className="font-display font-semibold text-sm mb-3 block">Тип задания</Label>
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                 {TASK_TYPES.map(t => (
                   <button key={t.mode} onClick={() => setTaskMode(t.mode)}
                     className={`flex flex-col items-center gap-2 p-3 rounded-2xl border-2 transition-all ${taskMode === t.mode ? 'border-primary bg-primary/5 shadow-card' : 'border-border bg-card hover:border-primary/30'}`}>
@@ -677,7 +677,7 @@ export default function CreateAssignment() {
             </div>
 
             {/* Sources: photo + audio */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               <Card className={`shadow-card border-0 ${ocrImagePreview ? 'ring-2 ring-primary' : ''}`}>
                 <CardContent className="pt-4 pb-3">
                   <input ref={photoInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhotoSelect} />
