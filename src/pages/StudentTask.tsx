@@ -378,12 +378,12 @@ export default function StudentTask() {
   const taskLabel = taskType === 'listening' ? 'Аудирование' : taskType === 'multiple_choice' ? 'Тест' : taskType === 'matching' ? 'Соединение' : taskType === 'word_order' ? 'Порядок слов' : 'Пропуски';
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card sticky top-0 z-20">
-        <div className="container mx-auto px-4 py-3 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/')}><ArrowLeft className="w-4 h-4" /></Button>
+    <div className="min-h-screen bg-background safe-bottom">
+      <header className="border-b border-border/50 bg-card/80 backdrop-blur-xl sticky top-0 z-20">
+        <div className="container mx-auto px-4 py-3 flex items-center gap-2 sm:gap-3">
+          <Button variant="ghost" size="icon" className="shrink-0" onClick={() => navigate('/')}><ArrowLeft className="w-4 h-4" /></Button>
           <div className="flex-1 min-w-0">
-            <h1 className="text-lg font-display font-bold text-foreground truncate">{assignment.title}</h1>
+            <h1 className="text-sm sm:text-lg font-display font-extrabold text-foreground truncate">{assignment.title}</h1>
             <span className="text-xs text-muted-foreground flex items-center gap-1">
               {isListening && <Headphones className="w-3 h-3" />}{taskLabel}
             </span>
