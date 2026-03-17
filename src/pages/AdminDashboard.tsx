@@ -100,13 +100,13 @@ export default function AdminDashboard() {
           <div className="space-y-6">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {[
-                { label: 'Учителей', value: overview.totalTeachers, color: 'gradient-primary' },
-                { label: 'Учеников', value: overview.totalStudents, color: 'gradient-accent' },
-                { label: 'Заданий', value: overview.totalAssignments, color: 'gradient-warm' },
-                { label: 'Классов', value: overview.totalClasses, color: 'gradient-hero' },
-                { label: 'Публикаций', value: overview.totalPublications, color: 'gradient-primary' },
-                { label: 'Попыток', value: overview.totalAttempts, color: 'gradient-accent' },
-                { label: 'ИИ-запросов', value: overview.totalAiRequests, color: 'gradient-warm' },
+                { label: ru.teacher(overview.totalTeachers).replace(/^\d+\s/, ''), value: overview.totalTeachers, color: 'gradient-primary' },
+                { label: ru.student(overview.totalStudents).replace(/^\d+\s/, ''), value: overview.totalStudents, color: 'gradient-accent' },
+                { label: ru.assignment(overview.totalAssignments).replace(/^\d+\s/, ''), value: overview.totalAssignments, color: 'gradient-warm' },
+                { label: ru.class(overview.totalClasses).replace(/^\d+\s/, ''), value: overview.totalClasses, color: 'gradient-hero' },
+                { label: ru.publication(overview.totalPublications).replace(/^\d+\s/, ''), value: overview.totalPublications, color: 'gradient-primary' },
+                { label: ru.attempt(overview.totalAttempts).replace(/^\d+\s/, ''), value: overview.totalAttempts, color: 'gradient-accent' },
+                { label: ru.request(overview.totalAiRequests).replace(/^\d+\s/, ''), value: overview.totalAiRequests, color: 'gradient-warm' },
                 { label: 'Расходы ИИ', value: fmtUsd(overview.totalAiCostUsd), color: 'gradient-hero', sub: fmtRub(overview.totalAiCostUsd) },
               ].map((s, i) => (
                 <Card key={i} className="shadow-card border-0 overflow-hidden">
