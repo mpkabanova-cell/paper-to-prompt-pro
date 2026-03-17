@@ -1122,7 +1122,7 @@ export default function CreateAssignment() {
     const mechanicInfo = MECHANIC_TYPES.find(m => m.mode === block.mechanic);
     const Icon = mechanicInfo?.icon || FileText;
     const needsText = block.mechanic === 'fill_gaps' || block.mechanic === 'listening';
-    const hasGaps = /\{\{.+?\}\}/.test(block.textBody || '');
+    const hasGaps = /\{\{.+?\}\}/.test(block.textBody || '') || /_{3,}/.test(block.textBody || '');
 
     return (
       <Card key={block.id} className="shadow-card border-0 group relative">
