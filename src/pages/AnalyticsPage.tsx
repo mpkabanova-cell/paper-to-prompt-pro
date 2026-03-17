@@ -226,6 +226,70 @@ export default function AnalyticsPage() {
     setStudents(studentList);
   };
 
+  const loadStudentAnswers = async (studentId: string) => {
+    if (studentAttempts[studentId]) {
+      setExpandedStudent(expandedStudent === studentId ? null : studentId);
+      return;
+    }
+    setLoadingStudent(studentId);
+    setExpandedStudent(studentId);
+
+    // Get publications
+    const pubQuery = supabase.from('task_publications').select('id, assignment_id').eq('teacher_id', user!.id);
+    if (selectedClass !== 'all') pubQuery.eq('class_id', selectedClass);
+    const { data: pubs } = await pubQuery;
+    if (!pubs) { setLoadingStudent(null); return; }
+
+    const pubIds = pubs.map(p => p.id);
+    const assignmentIds = [...new Set(pubs.map(p => p.assignment_id))];
+
+    const { data: assignments } = await supabase.from('assignments').select('id, title').in('id', assignmentIds);
+    const titleMap: Record<string, string> = {};
+    assignments?.forEach(a => { titleMap[a.id] = a.title; });
+
+    const pubAssignMap: Record<string, string> = {};
+    pubs.forEach(p => { pubAssignMap[p.id] = p.assignment_id; });
+
+    const { data: attempts } = await supabase.from('student_attempts').select('*')
+      .eq('student_id', studentId).in('publication_id', pubIds).in('status', ['submitted', 'graded'])
+      .order('submitted_at', { ascending: false });
+
+    if (!attempts || attempts.length === 0) { setStudentAttempts(prev => ({ ...prev, [studentId]: [] })); setLoadingStudent(null); return; }
+
+    const attemptIds = attempts.map(a => a.id);
+    const { data: answers } = await supabase.from('student_answers').select('gap_id, student_answer, is_correct, attempt_id').in('attempt_id', attemptIds);
+
+    const gapIds = [...new Set(answers?.map(a => a.gap_id) || [])];
+    const { data: gapsData } = await supabase.from('gaps').select('id, correct_answer, placeholder_text, gap_order')
+      .in('id', gapIds.length > 0 ? gapIds : ['none']);
+    const gapMap: Record<string, { correct: string; placeholder: string | null; order: number }> = {};
+    gapsData?.forEach(g => { gapMap[g.id] = { correct: g.correct_answer, placeholder: g.placeholder_text, order: g.gap_order }; });
+
+    const details: AttemptDetail[] = attempts.map(att => {
+      const attAnswers = (answers || []).filter(a => a.attempt_id === att.id).map(a => ({
+        gap_id: a.gap_id,
+        student_answer: a.student_answer,
+        is_correct: a.is_correct,
+        gap_correct: gapMap[a.gap_id]?.correct || '?',
+        gap_placeholder: gapMap[a.gap_id]?.placeholder || null,
+        gap_order: gapMap[a.gap_id]?.order || 0,
+      })).sort((a, b) => a.gap_order - b.gap_order);
+
+      return {
+        attemptId: att.id,
+        assignmentTitle: titleMap[pubAssignMap[att.publication_id]] || 'Задание',
+        score: att.score,
+        maxScore: att.max_score,
+        attemptNumber: att.attempt_number,
+        submittedAt: att.submitted_at,
+        answers: attAnswers,
+      };
+    });
+
+    setStudentAttempts(prev => ({ ...prev, [studentId]: details }));
+    setLoadingStudent(null);
+  };
+
   const overallAvg = classStats.length > 0 ? Math.round(classStats.reduce((s, c) => s + c.avgScore, 0) / classStats.length) : 0;
   const overallCompletion = classStats.length > 0 ? Math.round(classStats.reduce((s, c) => s + c.completionRate, 0) / classStats.length) : 0;
   const totalStudents = classStats.reduce((s, c) => s + c.studentCount, 0);
