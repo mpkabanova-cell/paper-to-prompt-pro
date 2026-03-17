@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_usage_log: {
+        Row: {
+          action: string
+          cost_usd: number | null
+          created_at: string
+          id: string
+          metadata: Json | null
+          model: string | null
+          tokens_input: number | null
+          tokens_output: number | null
+          user_id: string
+        }
+        Insert: {
+          action: string
+          cost_usd?: number | null
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          model?: string | null
+          tokens_input?: number | null
+          tokens_output?: number | null
+          user_id: string
+        }
+        Update: {
+          action?: string
+          cost_usd?: number | null
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          model?: string | null
+          tokens_input?: number | null
+          tokens_output?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       assignment_folders: {
         Row: {
           created_at: string
@@ -255,6 +291,7 @@ export type Database = {
           id: string
           interface_language: string | null
           organization_name: string | null
+          teacher_invite_code: string | null
           updated_at: string
           user_id: string
         }
@@ -265,6 +302,7 @@ export type Database = {
           id?: string
           interface_language?: string | null
           organization_name?: string | null
+          teacher_invite_code?: string | null
           updated_at?: string
           user_id: string
         }
@@ -275,6 +313,7 @@ export type Database = {
           id?: string
           interface_language?: string | null
           organization_name?: string | null
+          teacher_invite_code?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -398,33 +437,36 @@ export type Database = {
           assignment_id: string
           attempts_limit: number | null
           available_from: string | null
-          class_id: string
+          class_id: string | null
           deadline_at: string | null
           id: string
           published_at: string
           show_answers_mode: string | null
+          student_id: string | null
           teacher_id: string
         }
         Insert: {
           assignment_id: string
           attempts_limit?: number | null
           available_from?: string | null
-          class_id: string
+          class_id?: string | null
           deadline_at?: string | null
           id?: string
           published_at?: string
           show_answers_mode?: string | null
+          student_id?: string | null
           teacher_id: string
         }
         Update: {
           assignment_id?: string
           attempts_limit?: number | null
           available_from?: string | null
-          class_id?: string
+          class_id?: string | null
           deadline_at?: string | null
           id?: string
           published_at?: string
           show_answers_mode?: string | null
+          student_id?: string | null
           teacher_id?: string
         }
         Relationships: [
@@ -443,6 +485,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      teacher_students: {
+        Row: {
+          created_at: string
+          id: string
+          student_id: string
+          teacher_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          student_id: string
+          teacher_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          student_id?: string
+          teacher_id?: string
+        }
+        Relationships: []
       }
       user_roles: {
         Row: {
