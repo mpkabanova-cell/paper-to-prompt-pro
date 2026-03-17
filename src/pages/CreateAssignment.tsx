@@ -658,7 +658,7 @@ export default function CreateAssignment() {
         newGaps.push({ id: crypto.randomUUID(), word: match[1].trim(), accepted: [], hint: '' });
       }
       updateMechanicBlock(blockId, { textBody: newText, gaps: newGaps });
-      toast({ title: `ИИ предложил ${data.gap_count || newGaps.length} пропусков ✨` });
+      toast({ title: `ИИ предложил ${ru.gap(data.gap_count || newGaps.length)} ✨` });
     } catch (err: any) {
       toast({ title: 'Ошибка ИИ', description: err.message, variant: 'destructive' });
     }
