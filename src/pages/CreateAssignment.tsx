@@ -724,6 +724,35 @@ export default function CreateAssignment() {
         const gap = (block.gaps || [])[gapIdx]; gapIdx++;
         if (!gap) return <span key={i}>[?]</span>;
         const isCorrect = previewResults?.[gap.id];
+        // Determine if this gap uses dropdown
+        const effectiveMode = gap.gapMode || block.gapDisplayMode || 'input';
+        const dropdownOpts = gap.gapMode === 'dropdown' && gap.dropdownOptions?.length
+          ? gap.dropdownOptions
+          : block.globalDropdownOptions?.length ? block.globalDropdownOptions : [];
+        // Build options list: correct + accepted + distractors (deduplicated)
+        const allOptions = effectiveMode === 'dropdown'
+          ? [...new Set([gap.word, ...gap.accepted, ...dropdownOpts].filter(Boolean))].sort(() => Math.random() - 0.5)
+          : [];
+
+        if (effectiveMode === 'dropdown') {
+          return (
+            <span key={i} className="inline-flex items-center mx-1 my-1 align-baseline">
+              <select
+                className={`h-9 text-sm font-semibold rounded-xl border-2 outline-none transition-all px-2 bg-card ${
+                  isChecked ? (isCorrect ? 'border-success bg-success/10 text-foreground' : 'border-destructive bg-destructive/10 text-foreground')
+                    : previewAnswers[gap.id]?.trim() ? 'border-primary bg-primary/5 text-foreground' : 'border-border text-foreground'
+                }`}
+                value={previewAnswers[gap.id] || ''} onChange={e => { setPreviewResults(null); setPreviewAnswers(prev => ({ ...prev, [gap.id]: e.target.value })); }}
+                disabled={isChecked}
+              >
+                <option value="">{gap.hint || `Выберите...`}</option>
+                {allOptions.map((opt, oi) => <option key={oi} value={opt}>{opt}</option>)}
+              </select>
+              {isChecked && !isCorrect && <span className="text-xs text-success ml-1.5 font-bold">{gap.word}</span>}
+            </span>
+          );
+        }
+
         return (
           <span key={i} className="inline-flex items-center mx-1 my-1 align-baseline">
             <input
