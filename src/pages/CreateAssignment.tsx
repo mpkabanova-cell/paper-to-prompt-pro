@@ -548,6 +548,11 @@ export default function CreateAssignment() {
           if (!title.trim() && ai.title) setTitle(ai.title);
           if (!instruction.trim() && ai.instruction) setInstruction(ai.instruction);
         }
+      } else {
+        // Auto-wrap bare ___ into {{___}} for gap detection
+        if (!/\{\{.+?\}\}/.test(finalText) && /_{3,}/.test(finalText)) {
+          finalText = finalText.replace(/_{3,}/g, '{{___}}');
+        }
       }
 
       updateMechanicBlock(ocrTargetBlockId, {
@@ -587,6 +592,11 @@ export default function CreateAssignment() {
           if (ai?.text_with_gaps) text = ai.text_with_gaps;
           if (!firstAiInstruction && ai?.instruction) firstAiInstruction = ai.instruction;
           if (ai?.instruction) instructionText = ai.instruction;
+        } else {
+          // Auto-wrap bare ___ into {{___}} for gap detection
+          if (!/\{\{.+?\}\}/.test(text) && /_{3,}/.test(text)) {
+            text = text.replace(/_{3,}/g, '{{___}}');
+          }
         }
 
         processedExercises.push({ ...exercise, text, instruction: instructionText });
@@ -702,13 +712,18 @@ export default function CreateAssignment() {
   /* ── Gap helpers ────────────────────────────────────────── */
   const parseGapsForBlock = (block: MechanicBlock) => {
     if (!block.textBody) return [];
+    // Auto-convert bare ___ to {{___}} if no {{}} found
+    let text = block.textBody;
+    if (!/\{\{.+?\}\}/.test(text) && /_{3,}/.test(text)) {
+      text = text.replace(/_{3,}/g, '{{___}}');
+      updateMechanicBlock(block.id, { textBody: text });
+    }
     const regex = /\{\{(.+?)\}\}/g;
     const newGaps: GapData[] = [];
     let match;
     let idx = 0;
-    while ((match = regex.exec(block.textBody)) !== null) {
+    while ((match = regex.exec(text)) !== null) {
       const word = match[1].trim();
-      // Match by word first, then by index position to preserve AI-generated data
       const existing = (block.gaps || []).find(g => g.word === word) || (block.gaps || [])[idx];
       newGaps.push(existing ? { ...existing, word } : { id: crypto.randomUUID(), word, accepted: [], hint: '' });
       idx++;
@@ -1122,7 +1137,7 @@ export default function CreateAssignment() {
     const mechanicInfo = MECHANIC_TYPES.find(m => m.mode === block.mechanic);
     const Icon = mechanicInfo?.icon || FileText;
     const needsText = block.mechanic === 'fill_gaps' || block.mechanic === 'listening';
-    const hasGaps = /\{\{.+?\}\}/.test(block.textBody || '');
+    const hasGaps = /\{\{.+?\}\}/.test(block.textBody || '') || /_{3,}/.test(block.textBody || '');
 
     return (
       <Card key={block.id} className="shadow-card border-0 group relative">

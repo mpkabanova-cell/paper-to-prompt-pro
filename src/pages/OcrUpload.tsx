@@ -110,8 +110,11 @@ export default function OcrUpload() {
       }
     }
 
-    // No AI or AI failed — send raw text
-    const processedText = hasGaps(fullText) ? detectGapsInText(fullText) : fullText;
+    // No AI — auto-wrap bare ___ into {{___}}
+    let processedText = fullText;
+    if (!/\{\{.+?\}\}/.test(processedText) && /_{3,}/.test(processedText)) {
+      processedText = processedText.replace(/_{3,}/g, '{{___}}');
+    }
     navigate(`/create?text=${encodeURIComponent(processedText)}`);
   };
 
@@ -119,11 +122,13 @@ export default function OcrUpload() {
   const handleSeparateBlocks = async () => {
     if (!result || result.exercises.length === 0) return;
 
-    let exercises = result.exercises.map(ex => ({
-      number: ex.number,
-      instruction: ex.instruction || '',
-      text: hasGaps(ex.text) ? detectGapsInText(ex.text) : ex.text,
-    }));
+    let exercises = result.exercises.map(ex => {
+      let text = ex.text;
+      if (!/\{\{.+?\}\}/.test(text) && /_{3,}/.test(text)) {
+        text = text.replace(/_{3,}/g, '{{___}}');
+      }
+      return { number: ex.number, instruction: ex.instruction || '', text };
+    });
 
     if (useAiAnswers) {
       setAiProcessing(true);
