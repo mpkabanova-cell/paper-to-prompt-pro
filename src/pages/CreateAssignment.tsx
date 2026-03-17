@@ -628,7 +628,7 @@ export default function CreateAssignment() {
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-6 max-w-3xl">
+      <main className="container mx-auto px-4 py-4 sm:py-6 max-w-3xl">
         {preview ? (
           <div className="space-y-6">
             {(audioPreviewUrl || existingAudioUrl) && (
