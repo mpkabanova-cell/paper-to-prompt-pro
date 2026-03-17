@@ -61,6 +61,9 @@ export default function TeacherDashboard() {
             <Button variant="ghost" size="sm" className="hidden sm:inline-flex" onClick={() => navigate('/classes')}>
               <Users className="w-4 h-4 mr-1" /> Классы
             </Button>
+            <Button variant="ghost" size="sm" className="hidden sm:inline-flex" onClick={() => navigate('/students')}>
+              <UserCheck className="w-4 h-4 mr-1" /> Ученики
+            </Button>
             <Button variant="ghost" size="sm" className="hidden sm:inline-flex" onClick={() => navigate('/analytics')}>
               <BarChart3 className="w-4 h-4 mr-1" /> Аналитика
             </Button>
