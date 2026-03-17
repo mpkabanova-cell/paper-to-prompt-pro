@@ -1368,6 +1368,26 @@ export default function CreateAssignment() {
           {/* Matching */}
           {block.mechanic === 'matching' && (
             <div className="space-y-2">
+              <label className="cursor-pointer inline-block">
+                <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhotoSelect(block.id)} />
+                <Button variant="outline" size="sm" asChild><span><Camera className="w-3 h-3 mr-1" /> Из файла</span></Button>
+              </label>
+              {ocrImagePreview && ocrTargetBlockId === block.id && (
+                <div className="space-y-2 p-3 bg-muted/50 rounded-xl border border-border">
+                  <div className="flex gap-2 items-center">
+                    <img src={ocrImagePreview} alt="OCR" className="w-12 h-12 object-cover rounded-lg" />
+                    {!ocrResult ? (
+                      <Button variant="hero" size="sm" onClick={handleOcrProcess} disabled={ocrProcessing}>{ocrProcessing ? 'Распознаю...' : 'Распознать'}</Button>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">Текст распознан. Используйте как справку.</p>
+                    )}
+                    <Button variant="ghost" size="sm" className="ml-auto" onClick={clearOcrState}><X className="w-3 h-3" /></Button>
+                  </div>
+                  {ocrResult && (
+                    <div className="p-2 bg-card rounded-lg text-xs text-foreground whitespace-pre-wrap max-h-[150px] overflow-y-auto">{ocrResult.full_text}</div>
+                  )}
+                </div>
+              )
               {(block.matchPairs || []).map((pair, i) => (
                 <div key={pair.id} className="flex items-center gap-2">
                   <span className="w-5 h-5 rounded-full gradient-warm flex items-center justify-center text-[10px] font-bold text-primary-foreground shrink-0">{i + 1}</span>
