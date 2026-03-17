@@ -1182,7 +1182,7 @@ export default function CreateAssignment() {
                 </Button>
                 <label className="cursor-pointer">
                   <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhotoSelect(block.id)} />
-                  <Button variant="outline" size="sm" asChild><span><Camera className="w-3 h-3 mr-1" /> OCR</span></Button>
+                  <Button variant="outline" size="sm" asChild><span><Camera className="w-3 h-3 mr-1" /> Из файла</span></Button>
                 </label>
               </div>
 

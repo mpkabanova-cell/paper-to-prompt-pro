@@ -160,7 +160,7 @@ export default function OcrUpload() {
           <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
             <ArrowLeft className="w-4 h-4" />
           </Button>
-          <h1 className="text-xl font-display font-bold text-foreground">Создать из фото</h1>
+          <h1 className="text-xl font-display font-bold text-foreground">Из файла</h1>
         </div>
       </header>
 
