@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import {
@@ -33,6 +34,8 @@ interface GapData { id: string; word: string; accepted: string[]; hint: string; 
 interface McOption { id: string; text: string; isCorrect: boolean; }
 interface McQuestion { id: string; question: string; options: McOption[]; }
 interface MatchPair { id: string; left: string; right: string; }
+interface OcrExercise { number: string; instruction?: string; text: string; }
+interface OcrResult { full_text: string; exercises: OcrExercise[]; confidence: number; }
 
 type MechanicType = 'fill_gaps' | 'listening' | 'multiple_choice' | 'matching' | 'word_order';
 
@@ -284,6 +287,9 @@ export default function CreateAssignment() {
   const [ocrMimeType, setOcrMimeType] = useState('image/jpeg');
   const [ocrProcessing, setOcrProcessing] = useState(false);
   const [ocrTargetBlockId, setOcrTargetBlockId] = useState<string | null>(null);
+  const [ocrResult, setOcrResult] = useState<OcrResult | null>(null);
+  const [ocrUseAiAnswers, setOcrUseAiAnswers] = useState(true);
+  const [ocrAiProcessing, setOcrAiProcessing] = useState(false);
 
   // Preview state
   const [previewAnswers, setPreviewAnswers] = useState<Record<string, string>>({});
@@ -470,11 +476,38 @@ export default function CreateAssignment() {
   };
 
   /* ── OCR ──────────────────────────────────────────────── */
+  const clearOcrState = () => {
+    setOcrImagePreview(null);
+    setOcrImageBase64(null);
+    setOcrTargetBlockId(null);
+    setOcrResult(null);
+    setOcrAiProcessing(false);
+  };
+
+  const extractGapsFromText = (text: string): GapData[] => {
+    const regex = /\{\{(.+?)\}\}/g;
+    const newGaps: GapData[] = [];
+    let match;
+    while ((match = regex.exec(text)) !== null) {
+      newGaps.push({ id: crypto.randomUUID(), word: match[1].trim(), accepted: [], hint: '' });
+    }
+    return newGaps;
+  };
+
+  const aiSuggestGapsForText = async (text: string): Promise<{ text_with_gaps?: string; title?: string; instruction?: string } | null> => {
+    const { data, error } = await supabase.functions.invoke('suggest-gaps', { body: { text } });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    return data || null;
+  };
+
   const handlePhotoSelect = (blockId: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !file.type.startsWith('image/')) return;
     setOcrMimeType(file.type);
     setOcrTargetBlockId(blockId);
+    setOcrResult(null);
+    setOcrUseAiAnswers(true);
     const reader = new FileReader();
     reader.onload = (ev) => {
       const dataUrl = ev.target?.result as string;
@@ -492,25 +525,106 @@ export default function CreateAssignment() {
         body: { image_base64: ocrImageBase64, mime_type: ocrMimeType },
       });
       if (error) throw error;
-      if (data.error) throw new Error(data.error);
-      let text = data.full_text || '';
-      text = text.replace(/[\(\[]*_{3,}[\)\]]*/g, '{{___}}');
-      text = text.replace(/\.{4,}/g, '{{...}}');
-      updateMechanicBlock(ocrTargetBlockId, { textBody: text });
-      // Parse gaps
-      const regex = /\{\{(.+?)\}\}/g;
-      const newGaps: GapData[] = [];
-      let match;
-      while ((match = regex.exec(text)) !== null) {
-        newGaps.push({ id: crypto.randomUUID(), word: match[1].trim(), accepted: [], hint: '' });
-      }
-      if (newGaps.length > 0) updateMechanicBlock(ocrTargetBlockId, { gaps: newGaps });
-      setOcrImagePreview(null); setOcrImageBase64(null); setOcrTargetBlockId(null);
-      toast({ title: 'Текст распознан! 📝' });
+      if (data?.error) throw new Error(data.error);
+      setOcrResult(data as OcrResult);
+      toast({ title: `Распознано ${data?.exercises?.length || 0} упражнений 📝` });
     } catch (err: any) {
       toast({ title: 'Ошибка OCR', description: err.message, variant: 'destructive' });
     }
     setOcrProcessing(false);
+  };
+
+  const applyOcrAsOneAssignment = async () => {
+    if (!ocrResult || !ocrTargetBlockId) return;
+    const sourceText = ocrResult.full_text || '';
+    let finalText = sourceText;
+
+    try {
+      if (ocrUseAiAnswers && sourceText.trim()) {
+        setOcrAiProcessing(true);
+        const ai = await aiSuggestGapsForText(sourceText);
+        if (ai?.text_with_gaps) {
+          finalText = ai.text_with_gaps;
+          if (!title.trim() && ai.title) setTitle(ai.title);
+          if (!instruction.trim() && ai.instruction) setInstruction(ai.instruction);
+        }
+      }
+
+      updateMechanicBlock(ocrTargetBlockId, {
+        textBody: finalText,
+        gaps: extractGapsFromText(finalText),
+      });
+      clearOcrState();
+      toast({ title: 'OCR применён к текущему заданию ✅' });
+    } catch (err: any) {
+      toast({ title: 'Ошибка обработки OCR', description: err.message, variant: 'destructive' });
+    }
+    setOcrAiProcessing(false);
+  };
+
+  const applyOcrAsSeparateAssignments = async () => {
+    if (!ocrResult || !ocrTargetBlockId) return;
+
+    const sourceExercises: OcrExercise[] = (ocrResult.exercises || []).length > 0
+      ? ocrResult.exercises
+      : [{ number: '1', instruction: '', text: ocrResult.full_text || '' }];
+
+    const targetBlock = blocks.find(b => b.id === ocrTargetBlockId);
+    if (!targetBlock || targetBlock.type !== 'mechanic') return;
+
+    try {
+      const processedExercises: OcrExercise[] = [];
+      let firstAiInstruction = '';
+
+      if (ocrUseAiAnswers) setOcrAiProcessing(true);
+
+      for (const exercise of sourceExercises) {
+        let text = exercise.text || '';
+        let instructionText = exercise.instruction || '';
+
+        if (ocrUseAiAnswers && text.trim()) {
+          const ai = await aiSuggestGapsForText(text);
+          if (ai?.text_with_gaps) text = ai.text_with_gaps;
+          if (!firstAiInstruction && ai?.instruction) firstAiInstruction = ai.instruction;
+          if (ai?.instruction) instructionText = ai.instruction;
+        }
+
+        processedExercises.push({ ...exercise, text, instruction: instructionText });
+      }
+
+      setBlocks(prev => {
+        const index = prev.findIndex(b => b.id === ocrTargetBlockId);
+        if (index === -1) return prev;
+
+        const builtBlocks: Block[] = processedExercises.map((exercise, i) => ({
+          type: 'mechanic',
+          id: i === 0 ? ocrTargetBlockId : crypto.randomUUID(),
+          mechanic: targetBlock.mechanic,
+          textBody: exercise.text,
+          gaps: extractGapsFromText(exercise.text),
+          gapDisplayMode: targetBlock.gapDisplayMode,
+          globalDropdownOptions: targetBlock.globalDropdownOptions,
+          mcQuestions: [],
+          matchPairs: [],
+          wordOrderSentences: [],
+        }));
+
+        return [...prev.slice(0, index), ...builtBlocks, ...prev.slice(index + 1)];
+      });
+
+      if (!title.trim()) {
+        const first = processedExercises[0];
+        const last = processedExercises[processedExercises.length - 1];
+        setTitle(processedExercises.length > 1 ? `Упражнения ${first.number}–${last.number}` : `Упражнение ${first.number}`);
+      }
+      if (!instruction.trim() && firstAiInstruction) setInstruction(firstAiInstruction);
+
+      clearOcrState();
+      toast({ title: `Создано ${processedExercises.length} отдельных заданий ✅` });
+    } catch (err: any) {
+      toast({ title: 'Ошибка обработки OCR', description: err.message, variant: 'destructive' });
+    }
+    setOcrAiProcessing(false);
   };
 
   /* ── AI suggest gaps ────────────────────────────────────── */
@@ -1058,12 +1172,52 @@ export default function CreateAssignment() {
               </div>
 
               {ocrImagePreview && ocrTargetBlockId === block.id && (
-                <div className="flex gap-2 items-center p-2 bg-muted/50 rounded-xl">
-                  <img src={ocrImagePreview} alt="" className="w-16 h-16 object-cover rounded-lg" />
-                  <Button variant="hero" size="sm" onClick={handleOcrProcess} disabled={ocrProcessing}>
-                    {ocrProcessing ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Распознать'}
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={() => { setOcrImagePreview(null); setOcrTargetBlockId(null); }}><X className="w-3 h-3" /></Button>
+                <div className="space-y-3 p-3 bg-muted/50 rounded-xl border border-border">
+                  <div className="flex gap-2 items-center">
+                    <img src={ocrImagePreview} alt="OCR preview" className="w-16 h-16 object-cover rounded-lg" />
+                    {!ocrResult ? (
+                      <Button variant="hero" size="sm" onClick={handleOcrProcess} disabled={ocrProcessing || ocrAiProcessing}>
+                        {ocrProcessing ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : null}
+                        {ocrProcessing ? 'Распознавание...' : 'Распознать'}
+                      </Button>
+                    ) : (
+                      <div className="text-xs text-muted-foreground">
+                        Найдено упражнений: <span className="font-semibold text-foreground">{ocrResult.exercises?.length || 0}</span>
+                        {' · '}
+                        Уверенность: <span className="font-semibold text-foreground">{Math.round((ocrResult.confidence || 0) * 100)}%</span>
+                      </div>
+                    )}
+                    <Button variant="ghost" size="sm" className="ml-auto" onClick={clearOcrState}><X className="w-3 h-3" /></Button>
+                  </div>
+
+                  {ocrResult && (
+                    <div className="space-y-3">
+                      <p className="text-xs text-muted-foreground">Выберите, как создать задание из OCR-результата:</p>
+
+                      <label className="flex items-center gap-2 p-2 rounded-lg border border-border bg-card cursor-pointer">
+                        <Checkbox checked={ocrUseAiAnswers} onCheckedChange={(v) => setOcrUseAiAnswers(v === true)} />
+                        <span className="text-xs text-foreground">Добавить правильные ответы с помощью ИИ</span>
+                      </label>
+
+                      {ocrAiProcessing && (
+                        <div className="flex items-center gap-2 p-2 rounded-lg border border-border bg-card text-xs text-foreground">
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                          ИИ обрабатывает текст...
+                        </div>
+                      )}
+
+                      {!ocrAiProcessing && (
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <Button variant="hero" size="sm" onClick={applyOcrAsSeparateAssignments}>
+                            📋 {(ocrResult.exercises?.length || 1)} отдельных заданий
+                          </Button>
+                          <Button variant="outline" size="sm" onClick={applyOcrAsOneAssignment}>
+                            Одно задание из всего текста
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
