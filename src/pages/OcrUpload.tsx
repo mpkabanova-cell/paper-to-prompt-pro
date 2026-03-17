@@ -284,7 +284,7 @@ export default function OcrUpload() {
                 {/* Separate blocks — primary if multiple exercises */}
                 {result.exercises.length > 1 && (
                   <Button variant="hero" className="w-full" size="lg" onClick={handleSeparateBlocks}>
-                    📋 {result.exercises.length} отдельных заданий
+                    📋 {ru.assignment(result.exercises.length)} отдельно
                   </Button>
                 )}
 
