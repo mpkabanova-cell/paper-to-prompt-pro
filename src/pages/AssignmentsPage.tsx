@@ -189,7 +189,7 @@ export default function AssignmentsPage() {
                         <span className="text-xs text-muted-foreground">{new Date(a.created_at).toLocaleDateString('ru')}</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
                       {a.status === 'draft' && (
                         <Button variant="outline" size="sm" onClick={() => { setPublishDialog(a.id); setSelectedClass(''); }}>
                           <Send className="w-4 h-4 mr-1" /> Назначить
