@@ -533,8 +533,6 @@ export default function AnalyticsPage() {
                     </Card>
                     );
                   })}
-                    </Card>
-                  ))}
                 </div>
               </section>
             )}
