@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
 import { LogOut, Shield, Users, FileText, BarChart3, DollarSign, Loader2, Activity, Calendar } from 'lucide-react';
+import { ru } from '@/lib/pluralize';
 
 const USD_TO_RUB = 92;
 
