@@ -287,6 +287,9 @@ export default function CreateAssignment() {
   const [ocrMimeType, setOcrMimeType] = useState('image/jpeg');
   const [ocrProcessing, setOcrProcessing] = useState(false);
   const [ocrTargetBlockId, setOcrTargetBlockId] = useState<string | null>(null);
+  const [ocrResult, setOcrResult] = useState<OcrResult | null>(null);
+  const [ocrUseAiAnswers, setOcrUseAiAnswers] = useState(true);
+  const [ocrAiProcessing, setOcrAiProcessing] = useState(false);
 
   // Preview state
   const [previewAnswers, setPreviewAnswers] = useState<Record<string, string>>({});
