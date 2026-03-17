@@ -142,7 +142,7 @@ export default function StudentsPage() {
 
         {/* Students list */}
         <h3 className="text-base font-display font-bold text-foreground mb-3">
-          Все ученики ({students.length === 0 ? '0' : ru.student(students.length).replace(/^\d+\s/, '') + ' — ' + students.length})
+          {students.length === 0 ? 'Все ученики (0)' : `Всего ${ru.student(students.length)}`}
         </h3>
 
         {loading ? (
