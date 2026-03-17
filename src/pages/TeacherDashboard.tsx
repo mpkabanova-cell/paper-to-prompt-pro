@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
 import {
   FileText, Users, Plus, CheckCircle2, LogOut, BookOpen,
-  FolderOpen, BarChart3, Sparkles
+  FolderOpen, BarChart3, Sparkles, UserCheck
 } from 'lucide-react';
 
 export default function TeacherDashboard() {
@@ -60,6 +60,9 @@ export default function TeacherDashboard() {
             </Button>
             <Button variant="ghost" size="sm" className="hidden sm:inline-flex" onClick={() => navigate('/classes')}>
               <Users className="w-4 h-4 mr-1" /> Классы
+            </Button>
+            <Button variant="ghost" size="sm" className="hidden sm:inline-flex" onClick={() => navigate('/students')}>
+              <UserCheck className="w-4 h-4 mr-1" /> Ученики
             </Button>
             <Button variant="ghost" size="sm" className="hidden sm:inline-flex" onClick={() => navigate('/analytics')}>
               <BarChart3 className="w-4 h-4 mr-1" /> Аналитика
@@ -144,6 +147,9 @@ export default function TeacherDashboard() {
           </Button>
           <Button variant="outline" size="sm" className="shrink-0 rounded-full" onClick={() => navigate('/classes')}>
             <Users className="w-3.5 h-3.5 mr-1.5" /> Классы
+          </Button>
+          <Button variant="outline" size="sm" className="shrink-0 rounded-full" onClick={() => navigate('/students')}>
+            <UserCheck className="w-3.5 h-3.5 mr-1.5" /> Ученики
           </Button>
           <Button variant="outline" size="sm" className="shrink-0 rounded-full" onClick={() => navigate('/analytics')}>
             <BarChart3 className="w-3.5 h-3.5 mr-1.5" /> Аналитика
