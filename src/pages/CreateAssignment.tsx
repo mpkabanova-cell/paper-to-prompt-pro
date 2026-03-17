@@ -587,6 +587,11 @@ export default function CreateAssignment() {
           if (ai?.text_with_gaps) text = ai.text_with_gaps;
           if (!firstAiInstruction && ai?.instruction) firstAiInstruction = ai.instruction;
           if (ai?.instruction) instructionText = ai.instruction;
+        } else {
+          // Auto-wrap bare ___ into {{___}} for gap detection
+          if (!/\{\{.+?\}\}/.test(text) && /_{3,}/.test(text)) {
+            text = text.replace(/_{3,}/g, '{{___}}');
+          }
         }
 
         processedExercises.push({ ...exercise, text, instruction: instructionText });
