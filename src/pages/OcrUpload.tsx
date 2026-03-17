@@ -295,6 +295,13 @@ export default function OcrUpload() {
                     )}
                   </div>
                 )}
+
+                {/* Use ALL exercises as separate blocks */}
+                {result.exercises.length > 1 && (
+                  <Button variant="hero" className="w-full" onClick={handleUseAllExercises}>
+                    📋 Все {result.exercises.length} упражнений → отдельные блоки
+                  </Button>
+                )}
               </div>
             )}
 
