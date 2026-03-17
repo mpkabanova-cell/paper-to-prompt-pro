@@ -26,8 +26,10 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
 /* ── Types ───────────────────────────────────────────────────── */
-interface GapData { id: string; word: string; accepted: string[]; hint: string; }
+interface GapData { id: string; word: string; accepted: string[]; hint: string; gapMode?: 'input' | 'dropdown'; dropdownOptions?: string[]; }
 interface McOption { id: string; text: string; isCorrect: boolean; }
 interface McQuestion { id: string; question: string; options: McOption[]; }
 interface MatchPair { id: string; left: string; right: string; }
