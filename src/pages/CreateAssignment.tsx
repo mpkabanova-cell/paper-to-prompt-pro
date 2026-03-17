@@ -1172,12 +1172,52 @@ export default function CreateAssignment() {
               </div>
 
               {ocrImagePreview && ocrTargetBlockId === block.id && (
-                <div className="flex gap-2 items-center p-2 bg-muted/50 rounded-xl">
-                  <img src={ocrImagePreview} alt="" className="w-16 h-16 object-cover rounded-lg" />
-                  <Button variant="hero" size="sm" onClick={handleOcrProcess} disabled={ocrProcessing}>
-                    {ocrProcessing ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Распознать'}
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={() => { setOcrImagePreview(null); setOcrTargetBlockId(null); }}><X className="w-3 h-3" /></Button>
+                <div className="space-y-3 p-3 bg-muted/50 rounded-xl border border-border">
+                  <div className="flex gap-2 items-center">
+                    <img src={ocrImagePreview} alt="OCR preview" className="w-16 h-16 object-cover rounded-lg" />
+                    {!ocrResult ? (
+                      <Button variant="hero" size="sm" onClick={handleOcrProcess} disabled={ocrProcessing || ocrAiProcessing}>
+                        {ocrProcessing ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : null}
+                        {ocrProcessing ? 'Распознавание...' : 'Распознать'}
+                      </Button>
+                    ) : (
+                      <div className="text-xs text-muted-foreground">
+                        Найдено упражнений: <span className="font-semibold text-foreground">{ocrResult.exercises?.length || 0}</span>
+                        {' · '}
+                        Уверенность: <span className="font-semibold text-foreground">{Math.round((ocrResult.confidence || 0) * 100)}%</span>
+                      </div>
+                    )}
+                    <Button variant="ghost" size="sm" className="ml-auto" onClick={clearOcrState}><X className="w-3 h-3" /></Button>
+                  </div>
+
+                  {ocrResult && (
+                    <div className="space-y-3">
+                      <p className="text-xs text-muted-foreground">Выберите, как создать задание из OCR-результата:</p>
+
+                      <label className="flex items-center gap-2 p-2 rounded-lg border border-border bg-card cursor-pointer">
+                        <Checkbox checked={ocrUseAiAnswers} onCheckedChange={(v) => setOcrUseAiAnswers(v === true)} />
+                        <span className="text-xs text-foreground">Добавить правильные ответы с помощью ИИ</span>
+                      </label>
+
+                      {ocrAiProcessing && (
+                        <div className="flex items-center gap-2 p-2 rounded-lg border border-border bg-card text-xs text-foreground">
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                          ИИ обрабатывает текст...
+                        </div>
+                      )}
+
+                      {!ocrAiProcessing && (
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <Button variant="hero" size="sm" onClick={applyOcrAsSeparateAssignments}>
+                            📋 {(ocrResult.exercises?.length || 1)} отдельных заданий
+                          </Button>
+                          <Button variant="outline" size="sm" onClick={applyOcrAsOneAssignment}>
+                            Одно задание из всего текста
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
