@@ -632,7 +632,7 @@ export default function CreateAssignment() {
       if (!instruction.trim() && firstAiInstruction) setInstruction(firstAiInstruction);
 
       clearOcrState();
-      toast({ title: `Создано ${processedExercises.length} отдельных заданий ✅` });
+      toast({ title: `Создано ${ru.assignment(processedExercises.length)} ✅` });
     } catch (err: any) {
       toast({ title: 'Ошибка обработки OCR', description: err.message, variant: 'destructive' });
     }
