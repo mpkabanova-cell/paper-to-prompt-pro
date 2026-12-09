@@ -21,11 +21,8 @@ export default function JoinClass() {
     setJoining(true);
 
     // Find class by invite code
-    const { data: classData, error: findError } = await supabase
-      .from('classes')
-      .select('id, title')
-      .eq('invite_code', code.trim())
-      .maybeSingle();
+    const { data: found } = await supabase.rpc('find_class_by_invite_code', { _code: code.trim() });
+    const classData = found?.[0];
 
     if (!classData) {
       toast({ title: 'Класс не найден', description: 'Проверьте код приглашения', variant: 'destructive' });
